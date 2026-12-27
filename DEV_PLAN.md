@@ -54,3 +54,19 @@ Benchmark wall time, memory and numerical agreement on representative workloads;
 2. Implement the domain-specific functionality and compare against documented references.
 3. Integrate compatible dependency releases with contract tests.
 4. Qualify Linux distribution artifacts and document limitations.
+
+## Implementation sequence and acceptance
+
+Own link-level instrumental noise, correlation scenarios and noise realizations, not TDI delay composition or inference. Expose cross-spectral matrices with explicit labels and units.
+
+Start with contracts and independently runnable synthetic fixtures. Implement model families in isolation; integrate only compatible interfaces. Run scientific reference comparisons separately from software checks.
+
+| Checkpoint | Parent | Work | Acceptance evidence |
+| --- | --- | --- | --- |
+| LN-02.1 | LN-02 | Separate acceleration and optical metrology terms | Declare measurement quantity, frequency dependence, transfer assumptions and configuration; compare reference curves and low-frequency limits. |
+| LN-03.1 | LN-03 | Develop correlation scenarios | Distinguish independently generated LISA noise, correlated link noise and measured precursor noise. Validate Hermitian symmetry, positive semidefiniteness and correlation bounds. |
+| LN-03.2 | LN-03 | Model Pathfinder-to-LISA comparison inputs | Separate measured input quantities from extrapolation assumptions; specify uncertainty metadata and prepare synthetic correlated cases without requiring measured data. |
+| LN-04.1 | LN-04 | Validate stochastic noise realization normalization | Compare ensemble PSD/CSD against specified spectra, document DC/Nyquist and complex Fourier conventions; test repeatable independent streams. |
+| LN-05.1 | LN-05 | Qualify low-frequency numerical stability | Compare analytical and high-precision reference limits; test cancellation, nonfinite outputs and frequency-domain constraints. |
+
+Record the exact test command, input/model versions, expected quantities and tolerance rationale in the validation documentation. Mark a checkpoint complete only when its required evidence exists.

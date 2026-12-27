@@ -6,3 +6,13 @@
 - [ ] **LN-04 - Generate reproducible noise realizations**: Establish seed-controlled time-series and frequency-domain generation with documented normalization and sampling.
 - [ ] **LN-05 - Qualify reference spectra and noise ensembles**: Compare limiting behavior, units, spectral shape, ensemble statistics and covariance against identified scientific references.
 - [ ] **LN-06 - Optimize and package noise workflows**: Benchmark wall time, memory and numerical agreement on representative workloads; provide independent Python API, CLI and notebook examples.
+
+## Implementation checkpoints
+
+Complete these checkpoints within their parent tasks; keep the parent open until its acceptance checks are satisfied.
+
+- [ ] **LN-02.1 - Separate acceleration and optical metrology terms**: Declare measurement quantity, frequency dependence, transfer assumptions and configuration; compare reference curves and low-frequency limits.
+- [ ] **LN-03.1 - Develop correlation scenarios**: Distinguish independently generated LISA noise, correlated link noise and measured precursor noise. Validate Hermitian symmetry, positive semidefiniteness and correlation bounds.
+- [ ] **LN-03.2 - Model Pathfinder-to-LISA comparison inputs**: Separate measured input quantities from extrapolation assumptions; specify uncertainty metadata and prepare synthetic correlated cases without requiring measured data.
+- [ ] **LN-04.1 - Validate stochastic noise realization normalization**: Compare ensemble PSD/CSD against specified spectra, document DC/Nyquist and complex Fourier conventions; test repeatable independent streams.
+- [ ] **LN-05.1 - Qualify low-frequency numerical stability**: Compare analytical and high-precision reference limits; test cancellation, nonfinite outputs and frequency-domain constraints.
