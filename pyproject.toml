@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lisa-noise"
+version = "0.1.0.dev0"
+description = "LISA instrumental noise models, spectral densities, correlations and simulation interfaces."
+requires-python = ">=3.10"
+license = {text = "GPL-3.0-only"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
