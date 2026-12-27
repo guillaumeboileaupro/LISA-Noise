@@ -10,6 +10,8 @@ Validated instrument noise configurations, link-level spectra, cross-spectral ma
 
 `white_noise_samples` generates a deterministic synthetic Gaussian white-noise fixture, not a physical LISA noise model.
 
+NormalizedNoiseLevels implements the simplified position and integrated acceleration PSD terms of the 2021 modulated Galactic foreground study, with explicit normalized power units.
+
 ## Technology
 
 Python; optional Rust and C++ numerical kernels. Linux is the target platform. Releases are distributed through GitHub Releases and applicable Python and Conda package channels.
