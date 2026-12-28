@@ -1,14 +1,17 @@
 name: LISA external noise reference
 on:
   workflow_dispatch:
-  push:
-    branches: [main, 'reference/native-periodograms']
-    paths:
-      - data/noise-4a.json
-      - scripts/inspect_noise_reference.py
-      - scripts/qualify_noise_reference.py
-      - scripts/plot_reference_periodograms.py
-      - .github/workflows/reference-data.yml
+    inputs:
+      sample_count:
+        description: "Number of contiguous input samples per channel"
+        required: true
+        type: choice
+        default: "131072"
+        options:
+          - "32768"
+          - "131072"
+          - "524288"
+          - "1048576"
 permissions:
   contents: read
 jobs:
@@ -32,8 +35,8 @@ jobs:
         run: .venv/bin/python scripts/inspect_noise_reference.py "${RUNNER_TEMP}/noise-4a"
       - name: Check all timestamps, samples and empirical CSD
         run: .venv/bin/python scripts/qualify_noise_reference.py "${RUNNER_TEMP}/noise-4a"
-      - name: Compute complete unaveraged periodograms
-        run: .venv/bin/python scripts/plot_reference_periodograms.py "${RUNNER_TEMP}/noise-4a" "${RUNNER_TEMP}/periodograms"
+      - name: Compute unaveraged periodograms on the selected contiguous block
+        run: .venv/bin/python scripts/plot_reference_periodograms.py "${RUNNER_TEMP}/noise-4a" "${RUNNER_TEMP}/periodograms" --samples "${{ inputs.sample_count }}"
       - name: Preserve periodogram figures
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -42,12 +45,12 @@ jobs:
             ${{ runner.temp }}/periodograms/*.png
             ${{ runner.temp }}/periodograms/metadata.json
           if-no-files-found: error
-          retention-days: 30
-      - name: Preserve every native Fourier bin
+          retention-days: 7
+      - name: Preserve every Fourier bin of the selected block
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: lisa-periodogram-data
           path: ${{ runner.temp }}/periodograms/*.npy
           compression-level: 0
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
