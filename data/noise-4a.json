@@ -1,0 +1,18 @@
+[
+  {
+    "identifier": "doi:10.5281/zenodo.15698080",
+    "filename": "tdi.h5",
+    "url": "https://zenodo.org/records/15698080/files/tdi.h5?download=1",
+    "license": "CC-BY-4.0",
+    "kind": "reference_simulation",
+    "md5": "ab0883262316850ad488534b4f2c30f8"
+  },
+  {
+    "identifier": "doi:10.5281/zenodo.15698080",
+    "filename": "README.md",
+    "url": "https://zenodo.org/records/15698080/files/README.md?download=1",
+    "license": "CC-BY-4.0",
+    "kind": "reference_simulation",
+    "md5": "d618a858a22ce9687caf0b34f3b0083c"
+  }
+]

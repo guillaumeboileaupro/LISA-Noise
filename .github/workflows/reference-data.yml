@@ -1,0 +1,27 @@
+name: LISA external noise reference
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - data/noise-4a.json
+      - scripts/inspect_noise_reference.py
+      - .github/workflows/reference-data.yml
+permissions:
+  contents: read
+jobs:
+  archive-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install pinned reference readers
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install numpy==2.3.5 h5py==3.14.0 "gw-core @ git+https://github.com/guillaumeboileaupro/GW-Core.git@c5f41f0e37514269b5cf546d2298f759d89ac9dd"
+      - name: Retrieve and verify published noise-only dataset
+        run: .venv/bin/python -m gw_core.reference_data fetch data/noise-4a.json "${RUNNER_TEMP}/noise-4a"
+      - name: Inspect source metadata and HDF5 schema
+        run: .venv/bin/python scripts/inspect_noise_reference.py "${RUNNER_TEMP}/noise-4a"

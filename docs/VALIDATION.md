@@ -1,5 +1,7 @@
 # Validation
 
+**Physical reference status:** historical correlated-link results are numerical fixtures. Pathfinder coherence and the external mission reference require separate [data qualification](DATA_QUALIFICATION.md).
+
 `white_noise_samples` generates a deterministic synthetic Gaussian white-noise fixture, not a physical LISA noise model.
 
 | Qualification | Evidence |
