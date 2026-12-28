@@ -24,3 +24,9 @@ Complete these checkpoints within their parent tasks; keep the parent open until
 - LN-03.1 / LN-04.1: Controlled complex directed-link CSDs and band-limited Gaussian realization normalization are tested against independent analytic and ensemble fixtures. See [validation](docs/VALIDATION.md). Measured precursor inputs and mission measurement topology remain outside these checks.
 
 - LN-03.1 / LN-03.2 (partial): Published Pathfinder acceleration-coherence extrapolation implemented; actual precursor inputs and mission reference data qualification remain open. See [data qualification](docs/DATA_QUALIFICATION.md).
+
+## Observation and spectral qualification checkpoints
+
+- [x] Implement the stationary equal-arm secondary fractional-frequency TM/OMS model and opposite-link covariance (Hartwig et al., [arXiv:2303.15929](https://arxiv.org/abs/2303.15929), Eqs. 2.18-2.22). Independently test SI conversion and shared-driver covariance. Keep the 2021 normalized-path-length model separate.
+- [ ] Compare short, independently seeded fractional-frequency observation periodograms against the new model after TDI propagation. Record sample interval, duration, modeled band and ensemble sampling uncertainty. Laser and moving-arm measurements are separate qualification stages.
+- [ ] Treat the external noise-4a archive as an opt-in comparison; identify its calibration before comparing any native frequency fluctuation to fractional frequency.
