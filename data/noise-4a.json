@@ -14,5 +14,13 @@
     "license": "CC-BY-4.0",
     "kind": "reference_simulation",
     "md5": "d618a858a22ce9687caf0b34f3b0083c"
+  },
+  {
+    "identifier": "doi:10.5281/zenodo.15698080",
+    "filename": "noise-4.ipynb",
+    "url": "https://zenodo.org/records/15698080/files/noise-4.ipynb?download=1",
+    "license": "CC-BY-4.0",
+    "kind": "reference_simulation",
+    "md5": "4231a3fcc9b72e4533381cc51a6b9235"
   }
 ]

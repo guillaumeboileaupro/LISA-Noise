@@ -27,3 +27,8 @@ class PathfinderTests(unittest.TestCase):
         np.testing.assert_allclose(c[:, 0], 1, atol=1e-14)
         self.assertLess(c[:, 1].mean(), 0.05)
         self.assertLessEqual(f[-1], 0.5)
+
+    def test_magnetic_norm(self):
+        from lisa_noise.pathfinder import magnetic_field_norms
+        b = np.array([[[3.,4.,0.],[0.,0.,2.],[1.,2.,2.],[-3.,0.,4.]]])
+        np.testing.assert_array_equal(magnetic_field_norms(b), [[5.,2.,3.,5.]])

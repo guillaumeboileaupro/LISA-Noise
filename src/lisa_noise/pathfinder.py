@@ -10,7 +10,7 @@ from .spectral import NormalizedNoiseLevels
 
 def witness_msc(acceleration, witnesses, *, sample_rate_hz, segment_samples,
                 overlap_samples=0):
-    """Mean of individual magnitude-squared coherences on a common time grid.
+    """Individual magnitude-squared coherences on a common time grid.
 
     Arrays contain aligned, calibrated samples (time, witness); their physical
     units may differ. No resampling, gap repair or anti-aliasing is implicit.
@@ -71,3 +71,15 @@ def correlated_link_psds(frequency_hz, family_msc, levels=NormalizedNoiseLevels(
     if not np.isfinite(baseline).all():
         raise ValueError("modified acceleration PSD outside numerical range")
     return baseline[:, 0], baseline[:, 1]
+
+
+def magnetic_field_norms(components):
+    """Four magnetic norms from aligned calibrated MX, MY, PX, PY xyz samples.
+
+    Shape (time, 4, 3); Eq. 2 of arXiv:2204.03867v2. Components must share units.
+    """
+    b = np.asarray(components)
+    if (b.ndim != 3 or b.shape[1:] != (4,3) or b.shape[0] == 0
+            or np.iscomplexobj(b) or not np.isfinite(b).all()):
+        raise ValueError("expected four calibrated magnetic xyz triplets")
+    return np.hypot(np.hypot(b[:,:,0],b[:,:,1]),b[:,:,2])

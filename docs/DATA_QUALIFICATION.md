@@ -20,3 +20,11 @@ python scripts/inspect_noise_reference.py /path/to/external/cache/noise-4a
 The inspector verifies identity, reports HDF schema and samples a few values. Qualification still requires checking full data continuity, cadence, units, TDI-2 response, window/PSD normalization and spectral agreement with the reference generation notebook. TDI generation and observable conventions must be reconciled before comparing power levels. Do not mix independent realizations with windows from this single dataset; noise-only data do not establish signal recovery.
 
 **Status:** source metadata and analytical operators identified; LPF files have not been acquired or calibrated here. Archive identity and schema inspection are not scientific acceptance.
+
+### Retrieved reference evidence
+
+[Archive acquisition and inspection](https://github.com/guillaumeboileaupro/LISA-Noise/actions/runs/52361586375) completed successfully. The verified TDI file is 504925728 bytes, SHA-256 `35d780481211fae1edddcefa735933abd3e65d708cb81841dadcbc88aa8fc0ae`. HDF5 contains X2, Y2, Z2 and t, each 15778801 float64 samples, with root attributes dt=2 s, t0=0. This is a one-year official simulation, not observed LISA data. Only a small sample was inspected in this first run. Full streaming integrity and CSD diagnostics are in the subsequent qualification workflow.
+
+### LPF product identification
+
+The [ESA AIO interface](https://lpf.esac.esa.int/lpfsa/#aio) returned actual metadata for 2017-02-14: `Delta-g-x-L0-66` (406731628 bytes) and `Delta-g-x-L3-66` (404776742 bytes), both science origin D, and GST10094-GST10099, origin F. These are archive objects, not reconstructed arrays. Query other days and exact Table I magnetic identifiers with `python scripts/pathfinder_archive.py --date 2017-02-14`. Use product retrieval only after checking origin, calibration and licence. Thermal TS1-TS24 product mappings require verification. The measured science payload has not yet been calibrated here.

@@ -6,6 +6,7 @@ on:
     paths:
       - data/noise-4a.json
       - scripts/inspect_noise_reference.py
+      - scripts/qualify_noise_reference.py
       - .github/workflows/reference-data.yml
 permissions:
   contents: read
@@ -28,3 +29,5 @@ jobs:
         run: .venv/bin/python -m gw_core.reference_data fetch data/noise-4a.json "${RUNNER_TEMP}/noise-4a"
       - name: Inspect source metadata and HDF5 schema
         run: .venv/bin/python scripts/inspect_noise_reference.py "${RUNNER_TEMP}/noise-4a"
+      - name: Check all timestamps, samples and empirical CSD
+        run: .venv/bin/python scripts/qualify_noise_reference.py "${RUNNER_TEMP}/noise-4a"
