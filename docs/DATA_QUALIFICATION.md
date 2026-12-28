@@ -28,3 +28,7 @@ The inspector verifies identity, reports HDF schema and samples a few values. Qu
 ### LPF product identification
 
 The [ESA AIO interface](https://lpf.esac.esa.int/lpfsa/#aio) returned actual metadata for 2017-02-14: `Delta-g-x-L0-66` (406731628 bytes) and `Delta-g-x-L3-66` (404776742 bytes), both science origin D, and GST10094-GST10099, origin F. These are archive objects, not reconstructed arrays. Query other days and exact Table I magnetic identifiers with `python scripts/pathfinder_archive.py --date 2017-02-14`. Use product retrieval only after checking origin, calibration and licence. Thermal TS1-TS24 product mappings require verification. The measured science payload has not yet been calibrated here.
+
+### Full sampled-data evidence
+
+[GitHub Actions run 52362544942](https://github.com/guillaumeboileaupro/LISA-Noise/actions/runs/52362544942) verified the generation notebook and every timestamp and sample (all finite; no gaps on the declared uniform 2 s grid). It computed one-sided XYZ and A/E/T CSDs on 120 nonoverlapping 131072-sample Hann segments, with 50161 tail samples excluded only from the Welch average. The published generation notebook labels TDI in Hz (carrier beatnote frequency fluctuations), so the PSD/CSD units are Hz^2/Hz, not normalized path-length power. See [actual reference diagnostics](results/noise-4a_reference.json). Transfer-model residuals against the exact Spritz reference and independent realization qualification are still required.

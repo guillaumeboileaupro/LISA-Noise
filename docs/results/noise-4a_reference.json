@@ -1,0 +1,148 @@
+{
+  "reference": "doi:10.5281/zenodo.15698080",
+  "observable": "TDI-2 Michelson; see source calibration",
+  "spectral_units": "Hz^2/Hz (carrier beatnote frequency fluctuations; generation notebook labels TDI in Hz)",
+  "sample_count": 15778801,
+  "dt_s": 2,
+  "all_samples_finite": true,
+  "uniform_timestamps": true,
+  "segment_samples": 131072,
+  "segment_count": 120,
+  "tail_samples": 50161,
+  "basis": "A=(Z-X)/sqrt(2), E=(X-2Y+Z)/sqrt(6), T=(X+Y+Z)/sqrt(3)",
+  "window": "Hann",
+  "one_sided": true,
+  "frequency_resolution_hz": 3.814697265625e-06,
+  "summary": [
+    {
+      "frequency_hz": 9.918212890625e-05,
+      "auto_psd": [
+        3.0354364827215114e-16,
+        2.632169921365557e-16,
+        9.058433963587166e-24
+      ],
+      "coherence_squared": [
+        [
+          1,
+          0.009037039029321176,
+          0.004072066847896454
+        ],
+        [
+          0.009037039029321178,
+          1,
+          0.011191668564303101
+        ],
+        [
+          0.004072066847904477,
+          0.011191668564296223,
+          1
+        ]
+      ]
+    },
+    {
+      "frequency_hz": 0.00099945068359375,
+      "auto_psd": [
+        1.811573076840364e-15,
+        1.882714190834463e-15,
+        9.887314843617822e-20
+      ],
+      "coherence_squared": [
+        [
+          1,
+          0.011920102560341893,
+          0.013544510755170111
+        ],
+        [
+          0.011920102560341875,
+          1,
+          0.002363299730407578
+        ],
+        [
+          0.013544510755170441,
+          0.002363299730407724,
+          1
+        ]
+      ]
+    },
+    {
+      "frequency_hz": 0.00299835205078125,
+      "auto_psd": [
+        1.811243484962297e-14,
+        2.0303211126719705e-14,
+        4.5476561314666717e-17
+      ],
+      "coherence_squared": [
+        [
+          1,
+          0.026118964509614487,
+          0.0050206649859040695
+        ],
+        [
+          0.0261189645096145,
+          1,
+          0.00755798715419162
+        ],
+        [
+          0.005020664985904029,
+          0.00755798715419162,
+          1
+        ]
+      ]
+    },
+    {
+      "frequency_hz": 0.009998321533203125,
+      "auto_psd": [
+        3.752167523869034e-12,
+        3.494631744229227e-12,
+        3.301842360524288e-13
+      ],
+      "coherence_squared": [
+        [
+          1,
+          0.0008996907470548554,
+          0.0009816227678786328
+        ],
+        [
+          0.0008996907470548575,
+          1,
+          0.014623318142196577
+        ],
+        [
+          0.0009816227678786295,
+          0.014623318142196595,
+          1
+        ]
+      ]
+    },
+    {
+      "frequency_hz": 0.029998779296875,
+      "auto_psd": [
+        2.1014664383947668e-14,
+        1.8824774887566474e-14,
+        2.0155145866400365e-14
+      ],
+      "coherence_squared": [
+        [
+          1,
+          0.014975520282190903,
+          0.01141436248079885
+        ],
+        [
+          0.014975520282190907,
+          1,
+          0.00964523146001081
+        ],
+        [
+          0.01141436248079885,
+          0.009645231460010803,
+          1
+        ]
+      ]
+    }
+  ],
+  "physics_qualified": false,
+  "workflow_run": "https://github.com/guillaumeboileaupro/LISA-Noise/actions/runs/52362544942",
+  "source_sha256": "35d780481211fae1edddcefa735933abd3e65d708cb81841dadcbc88aa8fc0ae",
+  "generation_notebook_sha256": "21dd4254de1eaf578e04bb2edfc5d36db189cc5c8be46dce3266d436b3263dcd",
+  "limitation": "Full sample integrity and empirical CSD diagnostics, no independent Spritz transfer-spectrum comparison or population qualification."
+}
