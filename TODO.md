@@ -30,3 +30,9 @@ Complete these checkpoints within their parent tasks; keep the parent open until
 - [x] Implement the stationary equal-arm secondary fractional-frequency TM/OMS model and opposite-link covariance (Hartwig et al., [arXiv:2303.15929](https://arxiv.org/abs/2303.15929), Eqs. 2.18-2.22). Independently test SI conversion and shared-driver covariance. Keep the 2021 normalized-path-length model separate.
 - [ ] Compare short, independently seeded fractional-frequency observation periodograms against the new model after TDI propagation. Record sample interval, duration, modeled band and ensemble sampling uncertainty. Laser and moving-arm measurements are separate qualification stages.
 - [ ] Treat the external noise-4a archive as an opt-in comparison; identify its calibration before comparing any native frequency fluctuation to fractional frequency.
+
+### Directed secondary noise
+
+- [x] Implement the full complex static link CSD of Hartwig et al. (arXiv:2303.15929, Eqs. 2.18-2.22) with independent per-link TM/OMS levels and six unequal, nonreciprocal propagation times. Validate against an independent twelve-driver matrix factorization and the equal-arm limit (`tests/test_directed_secondary.py`).
+- [x] Expose separate TM/OMS driver PSDs and explicit link composition from already-retarded reverse-link drivers. The instrument layer owns propagation and interpolation; no moving-arm stationary-PSD claim is made.
+- [ ] Qualify the full split-interferometry measurement model with realistic optical benches, clocks and ranging errors; compare against an independent LISA simulator.
