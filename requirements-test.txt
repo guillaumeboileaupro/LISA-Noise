@@ -1,0 +1,2 @@
+numpy==2.3.5
+gw-core[spectral] @ git+https://github.com/guillaumeboileaupro/GW-Core.git@7779e76c5e422eb1db2c4b0a4665f3d8ed2e3bcc

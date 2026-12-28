@@ -20,12 +20,14 @@ Python; optional Rust and C++ numerical kernels. Linux is the target platform. R
 
 | Repository | Integration role |
 | --- | --- |
-| [GW-Core](https://github.com/guillaumeboileaupro/GW-Core) | Planned required integration dependency |
+| [GW-Core](https://github.com/guillaumeboileaupro/GW-Core) | Spectral integration (optional extra) |
 
 ## Development
 
 ```bash
-PYTHONPATH=src python3 -m unittest discover -s tests -v
+python3 scripts/check_specification.py
+python3 -m pip install -r requirements-test.txt -e ".[spectral]"
+python3 -m unittest discover -s tests -v
 ```
 
 - [Requirements](SPECIFICATIONS.md)
@@ -38,3 +40,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 ## Licence
 
 GPL-3.0-only. See [LICENSE](LICENSE).
+
+### Directed-link noise covariance
+
+The optional `lisa_noise.link_covariance` module provides separate optical and integrated acceleration CSDs on six directed links (12, 21, 13, 31, 23, 32). Use `NormalizedNoiseLevels` for each link and optional `SharedDriver` power fractions and relative delays for controlled complex correlation scenarios. The independent case is the default. The total covariance uses GW-Core's spectral contract and can be passed to its Gaussian spectrum sampler on a matched rFFT grid. Select an explicit positive low cutoff when including DC. The model is synthetic and is not a measured precursor correlation, physical proof-mass topology, laser noise model or moving-arm TDI response.
