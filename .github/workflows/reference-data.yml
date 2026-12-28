@@ -1,13 +1,6 @@
 name: LISA external noise reference
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - data/noise-4a.json
-      - scripts/inspect_noise_reference.py
-      - scripts/qualify_noise_reference.py
-      - .github/workflows/reference-data.yml
 permissions:
   contents: read
 jobs:
