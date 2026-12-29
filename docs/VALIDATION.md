@@ -57,8 +57,35 @@ Run the standalone Rust tests and extension-installed Python tests as
 described in the README. CI also runs `scripts/benchmark_secondary.py` on
 2,000 and 20,000 bins, in separate Linux processes for each backend and
 worker count, to measure wall time and peak RSS including the Python
-binding, dense output and spectral validation. The native qualification
-checkpoint remains open until the CI results are recorded. No simulator
+binding, dense output and spectral validation. The bounded native qualification checkpoint is recorded below. No simulator
 or measured-instrument qualification, global moving-arm covariance,
 HPC/GPU performance, or physical extrapolation beyond the tested band is
 claimed.
+
+### Linux evidence
+
+[Repository checks 52478312982](https://github.com/guillaumeboileaupro/LISA-Noise/actions/runs/52478312982)
+passed on PR head `d930fa03c01d1f574c8e249ae190f2fda4eaee34`; merged
+as `99b5376fe53b657342caad0f7d3f0cd4cff3e9b2`. Two standalone Rust
+tests and all 23 extension-installed Python/PyO3 tests passed, including
+the independent factorization and bitwise 1/4-worker equality.
+
+| Bins | Backend/workers | Wall time (s) | Peak RSS (KiB) |
+| ---: | --- | ---: | ---: |
+| 2,000 | Python / 1 | 0.009575 | 54,764 |
+| 2,000 | Rust / 1 | 0.009091 | 55,992 |
+| 2,000 | Rust / 4 | 0.009143 | 56,244 |
+| 20,000 | Python / 1 | 0.061613 | 112,320 |
+| 20,000 | Rust / 1 | 0.070318 | 113,728 |
+| 20,000 | Rust / 4 | 0.070646 | 113,880 |
+
+At 20,000 bins, the dense complex128 output alone is 11,520,000 bytes.
+Trace sums agreed at the printed precision (2.1448922870795725e-27);
+the scientific comparisons use per-bin, per-pair scales rather than
+this aggregate. These are isolated single-run process measurements on
+the GitHub Ubuntu runner, not statistically controlled kernel timing.
+The native adapter is slightly slower and uses more process memory for
+this workload; neither speedup nor scalable multithreading is established.
+Profile the PyO3 transfer, reconstruction and GW-Core validation
+separately before optimization or GPU claims. Full LN-02/LN-03/LN-06
+and the native production gate remain open.
