@@ -22,7 +22,7 @@ class TestFractionalFrequency(unittest.TestCase):
         axis = FrequencyAxis(tuple(f))
         model = FractionalFrequencyNoise()
         tau = 8.33
-        matrix = model.link_spectrum(axis, tau, low_cut_hz=.001, high_cut_hz=.02)
+        matrix = model.link_spectrum(axis, tau, low_cut_hz=.001, high_cut_hz=.02, backend="python")
         tm, oms = model.component_psds(f[1:])
         for k, frequency in enumerate(f[1:]):
             weights = np.eye(6, dtype=complex)

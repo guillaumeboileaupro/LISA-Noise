@@ -49,3 +49,10 @@ Rust-first production on Linux; independent C++20 scientific and CUDA/ROCm backe
 Port calibrated link-level noise and covariance propagation to Rust; use C++ for qualified GPU kernels; keep physical model parameters and topology explicit. Python is a scientific reference and wrapper.
 
 Use a pinned GW-Constants catalog for production physical literals; do not replace independent reference tests, versioned historical inputs or adjustable model parameters. New numerical production work must include a native path and independent equivalence, resource and deployment checks. Existing Python implementations remain references until corresponding native gates pass.
+
+For the reduced directed secondary model, run standalone `cargo test
+--manifest-path native/rust/Cargo.toml` and install `./native/python` before
+running `LISA_NOISE_REQUIRE_NATIVE=1 python3 -m unittest discover -s tests -v`.
+Use explicit `backend="python"` for the independent reference, never a
+silent fallback. Invalidate the bounded checkpoint on a missing native
+extension or any mismatch in link labels, phase, or unit conventions.

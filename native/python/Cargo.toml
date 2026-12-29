@@ -1,0 +1,14 @@
+[package]
+name = "lisa-noise-native"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+
+[lib]
+name = "lisa_noise_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+lisa-noise-kernels = { path = "../rust" }
+pyo3 = { version = "=0.23.5", features = ["extension-module"] }
