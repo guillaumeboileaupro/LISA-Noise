@@ -44,3 +44,10 @@ Complete these checkpoints within their parent tasks; keep the parent open until
 - [ ] **LN-03.3**: Propagate non-identical and correlated primitive drivers, clocks and ranging errors through local measurement equations; check complex covariance, independent correlated-driver factors and physical units in each channel. Keep propagation geometry in LISA-TDI.
 - [ ] **LN-04.2**: Supply versioned driver seed/PSD metadata and disjoint realizations for segmented moving-arm simulation. Compare stationary frozen covariance only within a stated approximation and do not claim global stationarity; preserve the full complex CSD.
 - [ ] **LN-05.2**: Couple the LISA-TDI directional signal experiment and GW-Core spectral provenance to noise-only/mixed observation validation. Compare across orbital segments and independently seeded ensembles; check band leakage and normalization before adding realistic instrument noise/foreground mixtures.
+
+## Native-first architecture correction
+
+- [ ] **Native production gate**: Port calibrated link-level noise and covariance propagation to Rust; use C++ for qualified GPU kernels; keep physical model parameters and topology explicit. Python is a scientific reference and wrapper. Record owned native API, shared data schema, independent scientific parity, Linux build, parallel CPU and bounded-memory measurements. Qualify CUDA/ROCm and distributed execution by workload; do not close this gate on documentation or Python-only tests.
+- [ ] **Constants and configuration gate**: Audit all physical literals and consume versioned GW-Constants where applicable; retain explicit configuration, reference fixtures and historical parameter sets; test unit and binary64 parity.
+
+- [x] Replace audited production physical literals with GW-Constants 9fe32be; unchanged nominal model choices and independent test values. Verify remaining literals as model inputs or dedicated reference cases.
