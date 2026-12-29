@@ -13,7 +13,7 @@ from gw_core.spectral_matrix import SpectralMatrix
 
 from .link_covariance import LINKS
 
-C_M_S = 299792458.0
+from gw_constants import C_M_S
 
 
 @dataclass(frozen=True)
