@@ -12,7 +12,7 @@ class TestDirectedSecondary(unittest.TestCase):
     def test_equal_limit_and_asymmetric_covariance(self):
         f = np.array([0.,.001,.01,.03])
         axis = FrequencyAxis(tuple(f))
-        kwargs = dict(low_cut_hz=.001,high_cut_hz=.03)
+        kwargs = dict(low_cut_hz=.001, high_cut_hz=.03, backend="python")
         equal = FractionalFrequencyNoise()
         common = DirectedSecondaryNoise((equal,)*6)
         np.testing.assert_allclose(common.static_link_spectrum(axis,np.full(6,8.33),**kwargs).values,

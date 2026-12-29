@@ -46,3 +46,36 @@ GPL-3.0-only. See [LICENSE](LICENSE).
 ### Directed-link noise covariance
 
 The optional `lisa_noise.link_covariance` module provides separate optical and integrated acceleration CSDs on six directed links (12, 21, 13, 31, 23, 32). Use `NormalizedNoiseLevels` for each link and optional `SharedDriver` power fractions and relative delays for controlled complex correlation scenarios. The independent case is the default. The total covariance uses GW-Core's spectral contract and can be passed to its Gaussian spectrum sampler on a matched rFFT grid. Select an explicit positive low cutoff when including DC. The model is synthetic and is not a measured precursor correlation, physical proof-mass topology, laser noise model or moving-arm TDI response.
+
+### Rust-native directional secondary noise (static links)
+
+Linux installation and validation:
+
+```bash
+python3 -m pip install -r requirements-test.txt -e ".[spectral]" ./native/python
+cargo test --manifest-path native/rust/Cargo.toml
+LISA_NOISE_REQUIRE_NATIVE=1 python3 -m unittest discover -s tests -v
+```
+
+```python
+import numpy as np
+from gw_core.contracts import FrequencyAxis
+from lisa_noise.directed_secondary import DirectedSecondaryNoise
+from lisa_noise.fractional_frequency import FractionalFrequencyNoise
+
+axis = FrequencyAxis((0.0, 0.001, 0.01, 0.03))
+model = DirectedSecondaryNoise(tuple(
+    FractionalFrequencyNoise((2.5+0.2*i)*1e-15, (11+i)*1e-12)
+    for i in range(6)))
+link_csd = model.static_link_spectrum(
+    axis, np.array([8.1, 8.6, 8.2, 8.5, 8.3, 8.4]),
+    low_cut_hz=0.001, high_cut_hz=0.03, workers=4)
+```
+
+This reduced stationary secondary model uses sender-receiver order
+`(12,21,13,31,23,32)` and the GW-Core one-sided fractional-frequency
+spectral contract. Existing users of the Python-only installation must now
+select `backend="python"` explicitly for these three bulk methods
+(`driver_psds`, `static_link_spectrum`, and the equal-arm `link_spectrum`).
+The single-link `component_psds` remains the Python scientific reference.
+The model is not a full moving constellation measurement simulator.

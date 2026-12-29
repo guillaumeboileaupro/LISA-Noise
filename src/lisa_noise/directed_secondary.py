@@ -18,6 +18,25 @@ from .link_covariance import LINKS
 REVERSE = tuple(LINKS.index(link[::-1]) for link in LINKS)
 
 
+def _backend(backend: str, workers: int):
+    if type(workers) is not int or workers <= 0:
+        raise ValueError("workers must be a positive integer")
+    if backend == "python":
+        if workers != 1:
+            raise ValueError("Python reference supports one worker")
+        return None
+    if backend != "rust":
+        raise ValueError("backend must be rust or python")
+    try:
+        import lisa_noise_native
+    except ImportError as exc:
+        raise ImportError("Rust backend requested: install ./native/python; "
+                          "select backend='python' for the reference") from exc
+    if tuple(lisa_noise_native.LINKS) != LINKS:
+        raise RuntimeError("native directed-link ordering mismatch")
+    return lisa_noise_native
+
+
 @dataclass(frozen=True)
 class DirectedSecondaryNoise:
     """One independent noise-level pair per directed optical link."""
@@ -25,29 +44,52 @@ class DirectedSecondaryNoise:
 
     def __post_init__(self):
         levels = tuple(self.levels)
-        if len(levels)!=6 or any(not isinstance(x,FractionalFrequencyNoise) for x in levels):
+        if len(levels) != 6 or any(not isinstance(x, FractionalFrequencyNoise) for x in levels):
             raise ValueError("six ordered TM and OMS noise-level pairs required")
-        object.__setattr__(self,"levels",levels)
+        object.__setattr__(self, "levels", levels)
 
-    def driver_psds(self, axis: FrequencyAxis, *, low_cut_hz: float,
-                    high_cut_hz: float) -> tuple[np.ndarray,np.ndarray]:
-        """Get independent TM and OMS PSDs as (frequency,6), in fractional frequency."""
-        if (not isinstance(axis,FrequencyAxis)
+    def _grid(self, axis, low_cut_hz, high_cut_hz):
+        if (not isinstance(axis, FrequencyAxis)
                 or not (np.isfinite(low_cut_hz) and np.isfinite(high_cut_hz)
-                        and 0<low_cut_hz<=high_cut_hz)):
+                        and 0 < low_cut_hz <= high_cut_hz)):
             raise ValueError("explicit positive modeled band required")
-        f = np.asarray(axis.frequencies_hz)
-        mask = (f>=low_cut_hz)&(f<=high_cut_hz)
+        f = np.asarray(axis.frequencies_hz, dtype=float)
+        mask = (f >= low_cut_hz) & (f <= high_cut_hz)
         if not np.any(mask):
             raise ValueError("empty frequency band on requested grid")
-        tm = np.zeros((len(f),6))
+        return f, mask
+
+    def _asds(self):
+        return [(level.acceleration_asd, level.displacement_asd) for level in self.levels]
+
+    def _reference_drivers(self, f, mask):
+        tm = np.zeros((len(f), 6))
         oms = np.zeros_like(tm)
-        for i,level in enumerate(self.levels):
-            tm[mask,i],oms[mask,i] = level.component_psds(f[mask])
-        return tm,oms
+        for i, level in enumerate(self.levels):
+            tm[mask, i], oms[mask, i] = level.component_psds(f[mask])
+        return tm, oms
+
+    def driver_psds(self, axis: FrequencyAxis, *, low_cut_hz: float,
+                    high_cut_hz: float, backend: str = "rust",
+                    workers: int = 1) -> tuple[np.ndarray, np.ndarray]:
+        """Independent TM and OMS one-sided fractional-frequency PSDs (f,6).
+
+        Rust is the production backend. The independent Python reference
+        is explicitly selected with backend="python"; there is no fallback.
+        """
+        f, mask = self._grid(axis, low_cut_hz, high_cut_hz)
+        native = _backend(backend, workers)
+        if native is None:
+            return self._reference_drivers(f, mask)
+        rows = np.asarray(native.driver_psds(
+            f.tolist(), self._asds(), low_cut_hz, high_cut_hz, workers), dtype=float)
+        if rows.shape != (len(f), 12):
+            raise RuntimeError("invalid native driver PSD shape")
+        return rows[:, :6].copy(), rows[:, 6:].copy()
 
     def static_link_spectrum(self, axis: FrequencyAxis, light_times_s: np.ndarray, *,
-                             low_cut_hz: float, high_cut_hz: float) -> SpectralMatrix:
+                             low_cut_hz: float, high_cut_hz: float,
+                             backend: str = "rust", workers: int = 1) -> SpectralMatrix:
         """Stationary CSD for six unequal, directed light times and noise levels.
 
         eta_i = OMS_i + TM_i + D_i TM_reverse(i).
@@ -55,17 +97,36 @@ class DirectedSecondaryNoise:
         test-mass drivers; their CSD need not be real. This is not a
         time-dependent PSD or a strain-calibrated observation.
         """
-        tau = np.asarray(light_times_s,dtype=float)
-        if tau.shape!=(6,) or not np.all(np.isfinite(tau)&(tau>0)):
+        if np.iscomplexobj(light_times_s):
+            raise ValueError("expected real directed light times")
+        tau = np.asarray(light_times_s, dtype=float)
+        if tau.shape != (6,) or not np.all(np.isfinite(tau) & (tau > 0)):
             raise ValueError("expected six positive finite directed light times")
-        tm,oms = self.driver_psds(axis,low_cut_hz=low_cut_hz,high_cut_hz=high_cut_hz)
-        f = np.asarray(axis.frequencies_hz)
-        delay = np.exp(-2j*np.pi*f[:,None]*tau)
-        out = np.zeros((len(f),6,6),complex)
-        for i,j in enumerate(REVERSE):
-            out[:,i,i] = oms[:,i]+tm[:,i]+tm[:,j]
-            out[:,i,j] = tm[:,i]*delay[:,j].conj()+tm[:,j]*delay[:,i]
-        return SpectralMatrix(axis,LINKS,"fractional_frequency",out)
+        f, mask = self._grid(axis, low_cut_hz, high_cut_hz)
+        native = _backend(backend, workers)
+        out = np.zeros((len(f), 6, 6), complex)
+        if native is None:
+            tm, oms = self._reference_drivers(f, mask)
+            with np.errstate(over="ignore", invalid="ignore"):
+                phase = 2*np.pi*f[mask, None]*tau
+            if not np.isfinite(phase).all():
+                raise ValueError("delay phase outside floating-point range")
+            delay = np.exp(-1j*phase)
+            for i, j in enumerate(REVERSE):
+                out[mask, i, i] = oms[mask, i]+tm[mask, i]+tm[mask, j]
+                out[mask, i, j] = tm[mask, i]*delay[:, j].conj()+tm[mask, j]*delay[:, i]
+        else:
+            rows = np.asarray(native.static_covariance(
+                f.tolist(), self._asds(), tau.tolist(), low_cut_hz, high_cut_hz, workers), dtype=float)
+            if rows.shape != (len(f), 12):
+                raise RuntimeError("invalid native CSD shape")
+            i = np.arange(6)
+            out[:, i, i] = rows[:, :6]
+            for pair in range(3):
+                i, j = 2*pair, 2*pair+1
+                cross = rows[:, 6+pair]+1j*rows[:, 9+pair]
+                out[:, i, j], out[:, j, i] = cross, cross.conj()
+        return SpectralMatrix(axis, LINKS, "fractional_frequency", out)
 
 
 def combine_secondary_measurements(oms: np.ndarray, tm: np.ndarray,

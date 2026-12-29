@@ -92,3 +92,21 @@ Port calibrated link-level noise and covariance propagation to Rust; use C++ for
 4. Measure parallel scaling, memory, deterministic CPU behavior and supported GPU/HPC execution through GW-Compute; preserve Linux-only qualification.
 
 Python-only implementation is not production completion.
+
+### LN-02.4 / LN-03.4 acceptance
+
+1. Rust owns the directed secondary model with fixed sender-receiver labels
+   and independently specified acceleration/displacement ASD levels. Use
+   GW-Constants for the SI speed of light, retain model-specific knee
+   frequencies, and require an inclusive strictly positive modeled band.
+2. Expose compact per-frequency driver and CSD rows to PyO3; reconstruct
+   the GW-Core one-sided fractional-frequency SpectralMatrix at the boundary.
+   Explicit Python selection preserves an independent formula.
+3. Require standalone Rust and installed-extension CI, independent latent
+   driver matrix factorization, unequal arms/noises, canceled terms, real
+   equal-arm limit, zero power, invalid inputs and bitwise 1/4-worker parity.
+4. Record 2,000- and 20,000-bin isolated Linux process timing/RSS for Python,
+   Rust one worker and Rust four workers. These are bounded end-to-end
+   measurements, not GPU, distributed, mission-length or speedup claims.
+5. Update the TDI consumer only after the native CI has passed, pin the
+   revision and repeat moving- and static-arm controlled integrations.

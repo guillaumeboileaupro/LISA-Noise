@@ -24,8 +24,9 @@ class FractionalFrequencyNoise:
     displacement_asd: float = 15e-12  # m/sqrt(Hz)
 
     def __post_init__(self):
-        if not all(np.isfinite(v) and v >= 0 for v in
-                   (self.acceleration_asd, self.displacement_asd)):
+        if not all(np.ndim(v) == 0 and not np.iscomplexobj(v)
+                   and np.isfinite(v) and v >= 0
+                   for v in (self.acceleration_asd, self.displacement_asd)):
             raise ValueError("noise ASD normalizations must be finite and nonnegative")
 
     def component_psds(self, frequency_hz: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -43,18 +44,29 @@ class FractionalFrequencyNoise:
         return tm, oms
 
     def link_spectrum(self, axis: FrequencyAxis, light_time_s: float, *,
-                      low_cut_hz: float, high_cut_hz: float) -> SpectralMatrix:
+                      low_cut_hz: float, high_cut_hz: float,
+                      backend: str = "rust", workers: int = 1) -> SpectralMatrix:
         """Six directed measurements, symmetric TM/OMS levels and static arms.
 
         Opposite links share the two independent TM noises with propagation
         phase D=exp(-2 pi i f L/c). Their CSD is 2 cos(2 pi f L/c) S_TM.
         Other link pairs have zero CSD. Explicit band limits exclude DC and
         prevent arbitrary extrapolation into unmodelled frequencies.
+        Rust is the production backend. backend="python" selects the
+        independent analytic equal-arm reference.
         """
+        if (np.ndim(light_time_s) != 0 or np.iscomplexobj(light_time_s)
+                or not np.isfinite(light_time_s) or light_time_s <= 0):
+            raise ValueError("positive finite scalar light time required")
+        if backend != "python":
+            from .directed_secondary import DirectedSecondaryNoise
+            return DirectedSecondaryNoise((self,)*6).static_link_spectrum(
+                axis, np.full(6, light_time_s), low_cut_hz=low_cut_hz,
+                high_cut_hz=high_cut_hz, backend=backend, workers=workers)
+        if type(workers) is not int or workers != 1:
+            raise ValueError("Python reference supports one worker")
         if not isinstance(axis, FrequencyAxis):
             raise ValueError("expected FrequencyAxis")
-        if not np.isfinite(light_time_s) or light_time_s <= 0:
-            raise ValueError("positive finite light time required")
         if not (np.isfinite(low_cut_hz) and np.isfinite(high_cut_hz)
                 and 0 < low_cut_hz <= high_cut_hz):
             raise ValueError("explicit positive frequency band required")

@@ -44,3 +44,24 @@ Port calibrated link-level noise and covariance propagation to Rust; use C++ for
 ## Shared physical constants
 
 Consume [GW-Constants](https://github.com/guillaumeboileaupro/GW-Constants) at a pinned compatible catalog version when physical or detector reference values are needed. Do not introduce local duplicates. Keep explicit model parameters, actual orbits, and historical reproduction fixtures distinct from the universal catalog.
+
+## Directed secondary noise production boundary
+
+- `native/rust`: independent library with typed ASD and band inputs; frequency
+  rows are processed in disjoint CPU chunks. TM, OMS and opposite-link phase
+  covariance are calculated without a dense transfer matrix.
+- `native/python`: PyO3 binding releases the GIL during native calculation.
+  A covariance row consists of six auto powers, three real opposite-link
+  cross powers and three imaginary opposite-link cross powers.
+- `DirectedSecondaryNoise` defaults to the explicit Rust production backend.
+  Python reconstructs the full complex Hermitian GW-Core SpectralMatrix;
+  the standalone NumPy reference is available via `backend="python"`.
+  Missing native installation is an error, not a fallback. The equal-arm
+  convenience method delegates to the same native kernel by default.
+- Frequency bins outside the modeled band have zero covariance. Units are
+  fractional-frequency squared per Hz, not strain or normalized path length.
+  Static time-independent links do not model a global moving-arm covariance.
+- Rust uses 96 bytes of compact output per bin, excluding input vectors and
+  worker overhead. The adapter returns the existing dense 576 bytes per bin
+  contract and has conversion/validation overhead. Native work is independent
+  by frequency; a streaming or distributed interface remains a separate task.

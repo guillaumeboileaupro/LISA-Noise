@@ -51,3 +51,9 @@ Complete these checkpoints within their parent tasks; keep the parent open until
 - [ ] **Constants and configuration gate**: Audit all physical literals and consume versioned GW-Constants where applicable; retain explicit configuration, reference fixtures and historical parameter sets; test unit and binary64 parity.
 
 - [x] Replace audited production physical literals with GW-Constants 9fe32be; unchanged nominal model choices and independent test values. Verify remaining literals as model inputs or dedicated reference cases.
+
+### LN-02.4 / LN-03.4 - Native directed secondary noise
+
+- [ ] Qualify the standalone Rust TM/OMS and compact complex link covariance kernel, PyO3 wrapper and independent Python/12-driver numerical oracle on Linux. Check unequal nonreciprocal delays, zero-amplitude components, positive inclusive bands, near-cancellation and 1/4-worker determinism. Record completed CI and end-to-end resource measurements before closing this bounded checkpoint.
+- [ ] **LN-04.3**: Update LISA-TDI consumers to a pinned qualified native LISA-Noise revision. Validate the same static and moving-arm noise experiments against their previous reference results, retaining separate geometry and noise contracts.
+- [ ] **LN-03.5 / LN-06.1**: Generalize the native covariance operator to explicitly modeled correlated primitive drivers, test-mass/bench measurement topology, bounded chunked output and realistic long-grid memory profiles. Qualify stochastic generation separately in GW-Core/GW-Rust. Do not equate this static reduced link model with a full instrument or accelerator qualification.
