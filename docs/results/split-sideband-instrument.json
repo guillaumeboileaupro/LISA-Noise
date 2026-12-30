@@ -1,0 +1,181 @@
+{
+  "reference": "lisainstrument",
+  "version": "2.3.0",
+  "samples": 512,
+  "measurements": [
+    "sci_12",
+    "sci_21",
+    "sci_13",
+    "sci_31",
+    "sci_23",
+    "sci_32",
+    "ref_12",
+    "ref_21",
+    "ref_13",
+    "ref_31",
+    "ref_23",
+    "ref_32",
+    "tmi_12",
+    "tmi_21",
+    "tmi_13",
+    "tmi_31",
+    "tmi_23",
+    "tmi_32",
+    "sci_sb_12",
+    "sci_sb_21",
+    "sci_sb_13",
+    "sci_sb_31",
+    "sci_sb_23",
+    "sci_sb_32",
+    "ref_sb_12",
+    "ref_sb_21",
+    "ref_sb_13",
+    "ref_sb_31",
+    "ref_sb_23",
+    "ref_sb_32"
+  ],
+  "cases": [
+    {
+      "case": "clock-only",
+      "enabled": [
+        "clock"
+      ],
+      "emission_error": 1.3053421756941922e-16,
+      "clock_asd": 6.32e-18,
+      "max_scaled_error": {
+        "sci": 3.154650355022087e-17,
+        "ref": 4.684294569390878e-19,
+        "tmi": 4.684294569390878e-19,
+        "sci_sb": 9.286190385660656e-15,
+        "ref_sb": 1.4184201611816055e-16
+      },
+      "clock_sign_control": 1.2452441033287887,
+      "modulation_ratio": [
+        8.522727272727273e-06,
+        8.52627840909091e-06,
+        8.52627840909091e-06,
+        8.522727272727273e-06,
+        8.522727272727273e-06,
+        8.52627840909091e-06
+      ],
+      "max_abs_gain": 3.90625e-08,
+      "scale_fractional_frequency": 1.0683791639960303e-21
+    },
+    {
+      "case": "modulation-only",
+      "enabled": [
+        "modulation"
+      ],
+      "emission_error": 1.2710759287973977e-16,
+      "clock_asd": 6.32e-18,
+      "max_scaled_error": {
+        "sci": 0.0,
+        "ref": 0.0,
+        "tmi": 0.0,
+        "sci_sb": 2.497613270511376e-16,
+        "ref_sb": 1.248806635255688e-16
+      },
+      "clock_sign_control": 2.497613270511376e-16,
+      "modulation_ratio": [
+        8.522727272727273e-06,
+        8.52627840909091e-06,
+        8.52627840909091e-06,
+        8.522727272727273e-06,
+        8.522727272727273e-06,
+        8.52627840909091e-06
+      ],
+      "max_abs_gain": 3.90625e-08,
+      "scale_fractional_frequency": 1.2337730374040875e-17
+    },
+    {
+      "case": "all, reduced clock",
+      "enabled": [
+        "laser",
+        "clock",
+        "modulation",
+        "test-mass",
+        "backlink",
+        "oms"
+      ],
+      "emission_error": 2.2170347629913183e-16,
+      "clock_asd": 6.32e-18,
+      "max_scaled_error": {
+        "sci": 2.114497979389e-14,
+        "ref": 1.0844241110731099e-16,
+        "tmi": 1.8973667735285206e-16,
+        "sci_sb": 2.1117266845274156e-14,
+        "ref_sb": 1.753921462615078e-16
+      },
+      "clock_sign_control": 1.4605359453533666e-09,
+      "modulation_ratio": [
+        8.522727272727273e-06,
+        8.52627840909091e-06,
+        8.52627840909091e-06,
+        8.522727272727273e-06,
+        8.522727272727273e-06,
+        8.52627840909091e-06
+      ],
+      "max_abs_gain": 3.90625e-08,
+      "scale_fractional_frequency": 9.108936518086333e-13
+    },
+    {
+      "case": "clock-only, nominal amplitude",
+      "enabled": [
+        "clock"
+      ],
+      "emission_error": 2.13867262065737e-16,
+      "clock_asd": 6.32e-14,
+      "max_scaled_error": {
+        "sci": 3.144884649488019e-13,
+        "ref": 4.482286806016801e-19,
+        "tmi": 4.482286806016801e-19,
+        "sci_sb": 9.291167206165618e-11,
+        "ref_sb": 1.0092686876884272e-16
+      },
+      "clock_sign_control": 1.2452441033088189,
+      "modulation_ratio": [
+        8.522727272727273e-06,
+        8.52627840909091e-06,
+        8.52627840909091e-06,
+        8.522727272727273e-06,
+        8.522727272727273e-06,
+        8.52627840909091e-06
+      ],
+      "max_abs_gain": 3.90625e-08,
+      "scale_fractional_frequency": 1.0683791640104675e-17
+    },
+    {
+      "case": "all, nominal clock",
+      "enabled": [
+        "laser",
+        "clock",
+        "modulation",
+        "test-mass",
+        "backlink",
+        "oms"
+      ],
+      "emission_error": 2.2170352692263025e-16,
+      "clock_asd": 6.32e-14,
+      "max_scaled_error": {
+        "sci": 2.1107478631823038e-10,
+        "ref": 1.2632159520527867e-16,
+        "tmi": 1.91117414251787e-16,
+        "sci_sb": 2.1107450918874422e-10,
+        "ref_sb": 3.4575975598205587e-15
+      },
+      "clock_sign_control": 1.4605358719379792e-05,
+      "modulation_ratio": [
+        8.522727272727273e-06,
+        8.52627840909091e-06,
+        8.52627840909091e-06,
+        8.522727272727273e-06,
+        8.522727272727273e-06,
+        8.52627840909091e-06
+      ],
+      "max_abs_gain": 3.90625e-08,
+      "scale_fractional_frequency": 9.108936518086333e-13
+    }
+  ],
+  "elapsed_s": 7.032066408000901,
+  "peak_rss_kib": 346216
+}

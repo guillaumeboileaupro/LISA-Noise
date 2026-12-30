@@ -200,3 +200,38 @@ floating-point precision. Signed clock gains are only algorithmically
 checked against the independent matrix fixture, not against enabled
 simulated clock noise. Full split/sideband and ranging topology,
 clock synchronization and moving TDI/production scaling remain open.
+
+
+#### SCI and REF clock sidebands
+
+`sideband.rs` extends the unchanged carrier graph to 30 measurements and 57
+primitives. A sideband beam is its carrier plus m (q + M), with m the
+modulation over nominal optical frequency, q the emitting spacecraft's clock
+rate noise and M the emitting MOSA's modulation noise. Hence
+
+- SCI_SB_ij = D [p_ji + m_ji (q_j + M_ji)] - p_ij - m_ij (q_i + M_ij) + OMS_SCI_SB_ij - a_sb q_i
+- REF_SB_ij = p_ik + m_ik (q_i + M_ik) - p_ij - m_ij (q_i + M_ij) + backlink_ij + OMS_REF_SB_ij - b_sb q_i
+
+The gains a_sb and b_sb use the full sideband beatnote, including the
+modulation frequency difference. Terms carrying a reception index belong to
+the distant beam; LISA-TDI applies the delay and owns the clock correction.
+
+`scripts/qualify_split_sidebands.py` compares 512 samples per case with LISA
+Instrument 2.3.0 on static arms, now with clock noise enabled. Emitted beams
+and received beatnotes are checked separately.
+
+| Scaled error | Emission | SCI_SB | REF_SB |
+|---|---:|---:|---:|
+| Clock only, ASD 6.32e-18 | 1.31e-16 | 9.29e-15 | 1.42e-16 |
+| Modulation only | 1.27e-16 | 2.50e-16 | 1.25e-16 |
+| All noises, clock ASD 6.32e-18 | 2.22e-16 | 2.11e-14 | 1.75e-16 |
+| Clock only, nominal ASD 6.32e-14 | 2.14e-16 | 9.29e-11 | 1.01e-16 |
+| All noises, nominal clock ASD | 2.22e-16 | 2.11e-10 | 3.46e-15 |
+
+At the nominal amplitude the simulator resamples data at noisy clock times.
+That second-order product is outside this linear model: the relative error
+scales exactly with clock amplitude, which the script asserts. Reversing the
+clock readout sign gives an error of 1.25. [Results](results/split-sideband-instrument.json).
+These are local results; CI is pending. Nominal clock frequency offsets,
+moving arms, TMI sidebands, ranging, locking and filtering are not covered by
+this comparison.
