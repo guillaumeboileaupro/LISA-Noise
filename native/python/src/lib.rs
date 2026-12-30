@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use lisa_noise_kernels::{self as kernels, Band, NoiseLevel};
-use pyo3::{exceptions::PyValueError, prelude::*};
+use pyo3::{exceptions::{PyValueError,PyMemoryError}, prelude::*,types::PyBytes};
+use kernels::carrier;
 
 fn levels(asds: [[f64; 2]; 6]) -> [NoiseLevel; 6] {
     asds.map(|[acceleration_asd, displacement_asd]| NoiseLevel {
@@ -25,10 +26,77 @@ fn static_covariance(py: Python<'_>, frequencies: Vec<f64>, asds: [[f64; 2]; 6],
         .map_err(|e| PyValueError::new_err(format!("native secondary CSD: {e:?}")))
 }
 
+
+fn carrier_error(e:kernels::Error)->PyErr{
+    match e{
+        kernels::Error::Allocation=>PyMemoryError::new_err("native carrier numeric budget exceeded"),
+        _=>PyValueError::new_err(format!("native carrier model: {e:?}")),
+    }
+}
+
+#[pyfunction]
+fn carrier_terms(gains:[f64;18])->PyResult<Vec<(usize,usize,Option<usize>,f64)>>{
+    Ok(carrier::carrier_terms(&gains).map_err(carrier_error)?.into_iter()
+        .map(|t|(t.measurement,t.primitive,t.reception,t.coefficient)).collect())
+}
+
+#[pyfunction]
+fn compose_carriers(py:Python<'_>,local:Vec<[f64;39]>,incoming:Vec<[f64;6]>,
+    gains:Vec<[f64;18]>,max_working_bytes:usize)->PyResult<Vec<[f64;18]>>{
+    let bytes=local.len().checked_mul(39).and_then(|v|incoming.len().checked_mul(6)
+        .and_then(|w|v.checked_add(w))).and_then(|v|gains.len().checked_mul(18)
+        .and_then(|w|v.checked_add(w))).and_then(|v|v.checked_mul(8))
+        .ok_or_else(||PyMemoryError::new_err("carrier input size overflow"))?;
+    let budget=max_working_bytes.checked_sub(bytes)
+        .ok_or_else(||PyMemoryError::new_err("carrier input numeric budget exceeded"))?;
+    py.allow_threads(move ||carrier::compose(&local,&incoming,&gains,budget)).map_err(carrier_error)
+}
+
+fn decode(data:&[u8])->PyResult<Vec<f64>>{
+    let mut out=Vec::new();
+    out.try_reserve_exact(data.len()/8).map_err(|_|PyMemoryError::new_err("factor allocation failed"))?;
+    for chunk in data.chunks_exact(8){out.push(f64::from_le_bytes(chunk.try_into().unwrap()));}
+    Ok(out)
+}
+
+#[pyfunction]
+fn project_carrier_factors<'py>(py:Python<'py>,local:&[u8],incoming:&[u8],nodes:usize,rank:usize,
+    gains:[f64;18],max_working_bytes:usize,max_terms:usize)->PyResult<Bound<'py,PyBytes>>{
+    if nodes==0 || rank==0{return Err(PyValueError::new_err("positive node and mode counts required"));}
+    let stride=nodes.checked_mul(rank).and_then(|v|v.checked_mul(16))
+        .ok_or_else(||PyMemoryError::new_err("carrier factor size overflow"))?;
+    let local_len=stride.checked_mul(39).ok_or_else(||PyMemoryError::new_err("input size overflow"))?;
+    let incoming_len=stride.checked_mul(6).ok_or_else(||PyMemoryError::new_err("input size overflow"))?;
+    if local.len()!=local_len || incoming.len()!=incoming_len{
+        return Err(PyValueError::new_err("invalid complex factor byte length"));
+    }
+    let inputs=local_len.checked_add(incoming_len).and_then(|v|v.checked_mul(2))
+        .and_then(|v|v.checked_add(18*8)).ok_or_else(||PyMemoryError::new_err("input size overflow"))?;
+    let output=stride.checked_mul(18).ok_or_else(||PyMemoryError::new_err("output size overflow"))?;
+    // Borrowed bytes and decoded buffers coexist. Reserve both the returned
+    // factor and its simultaneous packed output before decoding inputs.
+    let budget=max_working_bytes.checked_sub(inputs).and_then(|v|v.checked_sub(output))
+        .ok_or_else(||PyMemoryError::new_err("carrier factor input/packing budget exceeded"))?;
+    if output>budget{return Err(PyMemoryError::new_err("carrier factor output budget exceeded"));}
+    let x=decode(local)?;let y=decode(incoming)?;
+    let values=py.allow_threads(move ||carrier::project_factors(&x,&y,nodes,rank,&gains,budget,max_terms))
+        .map_err(carrier_error)?;
+    PyBytes::new_with(py,output,|buf|{
+        for (dst,v) in buf.chunks_exact_mut(8).zip(values){dst.copy_from_slice(&v.to_le_bytes());}
+        Ok(())
+    })
+}
+
 #[pymodule]
 fn lisa_noise_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(driver_psds, m)?)?;
     m.add_function(wrap_pyfunction!(static_covariance, m)?)?;
     m.add("LINKS", kernels::LINKS.to_vec())?;
+    m.add("MOSAS", carrier::MOSAS.to_vec())?;
+    m.add("CARRIER_LABELS", carrier::CARRIER_LABELS.to_vec())?;
+    m.add("CARRIER_PRIMITIVES", carrier::DRIVER_LABELS.to_vec())?;
+    m.add_function(wrap_pyfunction!(carrier_terms,m)?)?;
+    m.add_function(wrap_pyfunction!(compose_carriers,m)?)?;
+    m.add_function(wrap_pyfunction!(project_carrier_factors,m)?)?;
     Ok(())
 }
