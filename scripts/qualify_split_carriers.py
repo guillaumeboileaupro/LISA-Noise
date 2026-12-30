@@ -30,8 +30,13 @@ def columns(h5,name):
     arrays=[]
     for m in MOSAS:
         ds=h5[f"debug/{name}/{m}"]
-        assert ds.ndim==1 and ds.shape==(SIZE,), (name,m,ds.shape)
-        arrays.append(np.asarray(ds,dtype=np.float64))
+        # The pinned simulator stores constant streams as scalar HDF5
+        # datasets (including disabled noises); expand the exact constant.
+        if ds.ndim==0:
+            arrays.append(np.full(SIZE,float(ds[()])))
+        else:
+            assert ds.ndim==1 and ds.shape==(SIZE,), (name,m,ds.shape)
+            arrays.append(np.asarray(ds,dtype=np.float64))
     return np.column_stack(arrays)
 
 
