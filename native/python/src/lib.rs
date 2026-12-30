@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use lisa_noise_kernels::{self as kernels, Band, NoiseLevel};
 use pyo3::{exceptions::{PyValueError,PyMemoryError}, prelude::*,types::PyBytes};
-use kernels::carrier;
+use kernels::{carrier,sideband};
 
 fn levels(asds: [[f64; 2]; 6]) -> [NoiseLevel; 6] {
     asds.map(|[acceleration_asd, displacement_asd]| NoiseLevel {
@@ -37,6 +37,12 @@ fn carrier_error(e:kernels::Error)->PyErr{
 #[pyfunction]
 fn carrier_terms(gains:[f64;18],optical:[f64;6])->PyResult<Vec<(usize,usize,Option<usize>,f64)>>{
     Ok(carrier::carrier_terms(&gains,&optical).map_err(carrier_error)?.into_iter()
+        .map(|t|(t.measurement,t.primitive,t.reception,t.coefficient)).collect())
+}
+
+#[pyfunction]
+fn sideband_terms(gains:[f64;30],optical:[f64;6],modulation:[f64;6])->PyResult<Vec<(usize,usize,Option<usize>,f64)>>{
+    Ok(sideband::terms(&gains,&optical,&modulation).map_err(carrier_error)?.into_iter()
         .map(|t|(t.measurement,t.primitive,t.reception,t.coefficient)).collect())
 }
 
@@ -97,6 +103,9 @@ fn lisa_noise_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("CARRIER_LABELS", carrier::CARRIER_LABELS.to_vec())?;
     m.add("CARRIER_PRIMITIVES", carrier::DRIVER_LABELS.to_vec())?;
     m.add_function(wrap_pyfunction!(carrier_terms,m)?)?;
+    m.add("SIDEBAND_MEASUREMENTS",sideband::measurement_labels())?;
+    m.add("SIDEBAND_PRIMITIVES",sideband::driver_labels())?;
+    m.add_function(wrap_pyfunction!(sideband_terms,m)?)?;
     m.add_function(wrap_pyfunction!(compose_carriers,m)?)?;
     m.add_function(wrap_pyfunction!(project_carrier_factors,m)?)?;
     Ok(())

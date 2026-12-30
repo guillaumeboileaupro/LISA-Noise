@@ -11,7 +11,7 @@ pub const PRIMITIVES: usize = 39;
 pub const CARRIERS: usize = 18;
 pub const REVERSE: [usize;6] = [1,0,3,2,5,4];
 pub const ADJACENT: [usize;6] = [2,4,0,5,1,3];
-const HOST: [usize;6] = [0,1,0,2,1,2];
+pub(crate) const HOST: [usize;6] = [0,1,0,2,1,2];
 
 pub const DRIVER_LABELS: [&str;PRIMITIVES] = [
     "laser_12","laser_21","laser_13","laser_31","laser_23","laser_32",
