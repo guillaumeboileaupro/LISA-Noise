@@ -89,3 +89,74 @@ this workload; neither speedup nor scalable multithreading is established.
 Profile the PyO3 transfer, reconstruction and GW-Core validation
 separately before optimization or GPU claims. Full LN-02/LN-03/LN-06
 and the native production gate remain open.
+
+
+### Split carrier topology (LN-02.3; TDI-04.1f.2b prerequisite)
+
+The native carrier graph uses DDPC receiver-first MOSA labels (ij: the
+bench on spacecraft i aimed at spacecraft j). The existing reduced
+directed link model is sender-first: its link ji arrives at MOSA ij.
+The graph is derived from Bayle and Hartwig, *Unified model for the LISA
+measurements and instrument simulations*, Phys. Rev. D 107, 083019 (2023),
+[DOI](https://doi.org/10.1103/PhysRevD.107.083019), carrier fluctuation
+equations (83), (85), (87), and the [LISA Instrument measurement convention
+and on-board equations](https://lisa-simulation.pages.in2p3.fr/instrument/model/onboard-processing.html).
+It uses the signed beatnote (other beam minus local beam) and a nominal
+optical frequency explicitly supplied by the calibration layer.
+
+For a reception MOSA ij, let k be the remaining spacecraft. With all
+quantities expressed as fractional-frequency perturbations, the graph is
+
+- SCI_ij = externally propagated p_ji - p_ij + OMS_SCI_ij - a_ij q_i.
+- REF_ij = p_ik - p_ij + backlink_ij + OMS_REF_ij - b_ij q_i.
+- TMI_ij = p_ik - p_ij + backlink_ij + OMS_TMI_ij - 2 r_ij v_ij/c - b'_ij q_i.
+
+Here p is the laser frequency fluctuation divided by the nominal optical
+frequency, r is the local mean optical-frequency ratio to that nominal
+frequency (including the signed local offset), and v is the test-mass
+velocity towards the local optical bench,
+backlink and OMS are signed additive beatnote contributions, and q is
+the local oscillator rate perturbation. The signed gains a, b and b'
+are the appropriate carrier offset divided by the nominal optical frequency
+and by (1 + the nominal local oscillator rate). REF and TMI usually share
+the same beatnote offset; the interface takes explicit per-carrier gains.
+The carrier output is the fluctuation only, not the large nominal offset.
+The OMS groups combine optical/readout terms at the calibrated carrier
+beatnote boundary; no assumed individual optical or electronics noise
+decomposition is inserted. There is one effective backlink per receiver
+MOSA, and a single common clock primitive per spacecraft. Correlations
+between all 39 primitives may be specified in common factor columns.
+No new physical constants or assumed calibration values are embedded.
+
+A native sparse graph describes the 18 carriers in SCI, REF, TMI blocks.
+The six distant laser terms have both a primitive identity and a receiver
+MOSA identity. Geometry/TDI supplies the differentiated retarded input
+(including the Doppler Jacobian) along the correct light path. The graph
+does not invent a delay, apply a filter, lock lasers or align clocks.
+The sample operator supports time-varying signed gains and local carrier ratios;
+the complex factor
+operator is explicitly fixed-calibration and returns the projected
+factor, preserving common complex mode columns. Numeric allocations
+are bounded; Python conversion uses explicit budgets and no fallback.
+
+Independent tests form a named full linear measurement matrix for
+time-variable calibration, compare all complex CSD entries, and verify
+the reduced limit of xi = SCI - (TMI-REF)/2 - D(TMI_reverse-REF_reverse)/2
+using the same externally supplied directed delays. In that limit, all
+laser, local reference/test-mass OMS, backlink and clock terms are zero,
+the local carrier ratios are set to one, and the existing OMS + TM + D TM_reverse model is recovered. This is not
+a TDI eta computation; TDI owns the delay and laser-reduction combinations.
+
+The separate `split-carrier-reference.yml` workflow installs pinned
+LISA Instrument 2.3.0 and compares simulated TPS carrier fluctuations
+with the native graph on a bounded static fixture, using the actual
+simulated nominal frequency, locked laser and propagated distant streams,
+signed adjacent-beam backlink, test-mass velocity, local carrier offsets
+and OMS streams. The nominal-frequency-only TMI coefficient is retained
+as a discriminating approximation control.
+Reference comparison uses clock noise disabled and no onboard filtering
+or moving-arm geometry. The full split-model qualification remains open:
+sideband modulation and clock/ranging measurements, angular/longitudinal
+bench dynamics, locking and clock synchronization, actual calibration
+data, and TDI composition and all mission-length resource gates are not
+covered by this carrier checkpoint.
