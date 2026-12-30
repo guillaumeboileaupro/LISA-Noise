@@ -1,0 +1,114 @@
+{
+  "qualification": "LN-02.3 carrier checkpoint / LN-03.3 / TDI-04.1f.2b prerequisite",
+  "implementation_commit": "286ce9f6d9a032b246ca610647e42f9b5ca1ca33",
+  "source": {
+    "pull_request": 10,
+    "normal_run": 52755493985,
+    "native_job": 163282839897,
+    "instrument_run": 52755493919,
+    "instrument_job": 163282838251
+  },
+  "tests": {
+    "rust_passed": 4,
+    "integration_passed": 26
+  },
+  "native": {
+    "carrier_sample_scaled_error": 1.262e-15,
+    "full_complex_csd_scaled_error": 4.141e-16,
+    "reduced_limit_scaled_error": 0,
+    "carriers": 18,
+    "primitives": 39,
+    "terms": 90
+  },
+  "reference": {
+    "reference": "lisainstrument",
+    "version": "2.3.0",
+    "samples": 512,
+    "mosa_order": [
+      "12",
+      "21",
+      "13",
+      "31",
+      "23",
+      "32"
+    ],
+    "carrier_order": [
+      "sci_12",
+      "sci_21",
+      "sci_13",
+      "sci_31",
+      "sci_23",
+      "sci_32",
+      "ref_12",
+      "ref_21",
+      "ref_13",
+      "ref_31",
+      "ref_23",
+      "ref_32",
+      "tmi_12",
+      "tmi_21",
+      "tmi_13",
+      "tmi_31",
+      "tmi_23",
+      "tmi_32"
+    ],
+    "cases": [
+      {
+        "case": "laser-only",
+        "enabled": [
+          "laser"
+        ],
+        "scale_fractional_frequency": 9.108936518086333e-13,
+        "max_scaled_error": {
+          "sci": 1.1085179446338139e-16,
+          "ref": 0,
+          "tmi": 0
+        },
+        "testmass_sign_control": 0,
+        "nominal_only_control_error": 1.1085179446338139e-16,
+        "optical_ratio_range": [
+          0.9999999936079546,
+          1.0000000308948864
+        ],
+        "input_backlink_peak": 0,
+        "input_testmass_peak": 0,
+        "input_oms_peak_by_family": [
+          0,
+          0,
+          0
+        ],
+        "nominal_hz": 281600000000000
+      },
+      {
+        "case": "secondary",
+        "enabled": [
+          "test-mass",
+          "backlink",
+          "oms"
+        ],
+        "scale_fractional_frequency": 5.296815292798264e-19,
+        "max_scaled_error": {
+          "sci": 1.818007461016998e-16,
+          "ref": 9.09003730508499e-17,
+          "tmi": 1.3635055957627486e-16
+        },
+        "testmass_sign_control": 0.3617968495038617,
+        "nominal_only_control_error": 5.224567025477013e-9,
+        "optical_ratio_range": [
+          0.9999999936079546,
+          1.0000000308948864
+        ],
+        "input_backlink_peak": 1.2339603824248759e-19,
+        "input_testmass_peak": 4.790927599357028e-20,
+        "input_oms_peak_by_family": [
+          2.9791925187982464e-19,
+          1.511139431601361e-19,
+          6.348091948606514e-20
+        ],
+        "nominal_hz": 281600000000000
+      }
+    ],
+    "elapsed_s": 0.8650265659999974,
+    "peak_rss_kib": 300520
+  }
+}

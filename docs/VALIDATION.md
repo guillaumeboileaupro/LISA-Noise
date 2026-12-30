@@ -160,3 +160,43 @@ sideband modulation and clock/ranging measurements, angular/longitudinal
 bench dynamics, locking and clock synchronization, actual calibration
 data, and TDI composition and all mission-length resource gates are not
 covered by this carrier checkpoint.
+
+
+#### Recorded split-carrier qualification
+
+[PR #10](https://github.com/guillaumeboileaupro/LISA-Noise/pull/10),
+[ordinary/native CI 52755493985](https://github.com/guillaumeboileaupro/LISA-Noise/actions/runs/52755493985)
+and [LISA Instrument CI 52755493919](https://github.com/guillaumeboileaupro/LISA-Noise/actions/runs/52755493919)
+passed: 4 Rust and 26 integration tests. See [measurements](results/split-carrier-instrument.json).
+
+| Independent numerical fixture | Result |
+|---|---:|
+| Time-variable calibration sample scaled error | 1.262e-15 |
+| Full complex carrier CSD scaled error | 4.141e-16 |
+| Reduced xi limit | 0 |
+| Explicit graph | 18 carriers, 39 primitives, 90 terms |
+
+The pinned LISA Instrument 2.3.0 oracle compares 512 samples each in
+laser-only and combined TM/backlink/OMS cases on the static constellation
+with disabled clock noises and filtering.
+
+| TPS carrier comparison (maximum across both fixtures) | Scaled error |
+|---|---:|
+| SCI | 1.818e-16 |
+| REF | 9.090e-17 |
+| TMI | 1.364e-16 |
+| Control: replace calibrated local carrier ratio with one | 5.225e-9 |
+| Control: reverse TM sign | 0.3618 |
+
+Optical frequency ratios span 0.9999999936079546..1.0000000308948864.
+Measured complete independent simulator fixture elapsed time 0.865 s,
+peak RSS 300,520 KiB including package, HDF5 and Python reference work;
+not an isolated Rust resource or mission-duration benchmark. Constant
+debug streams are exported as scalar datasets and expanded without
+interpolation. The nominal-frequency-only control exposed the need for
+the local mean optical-frequency ratio in the two-way test-mass
+conversion. Preserving it reduces the previous TMI discrepancy to
+floating-point precision. Signed clock gains are only algorithmically
+checked against the independent matrix fixture, not against enabled
+simulated clock noise. Full split/sideband and ranging topology,
+clock synchronization and moving TDI/production scaling remain open.
