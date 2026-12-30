@@ -64,7 +64,9 @@ def compare(case, enabled):
             reference=np.column_stack([columns(h5,f"tps_{family}_carrier_fluctuations")
                                        for family in ("sci","ref","tmi")])/nu
             x=np.column_stack([local_hz/nu,tm,backlink,*oms,np.zeros((SIZE,3))])
-            got=compose_carriers(x,distant,np.zeros((SIZE,18)),**OPTIONS)
+            optical=1.+columns(h5,"local_carrier_offsets")/nu
+            got=compose_carriers(x,distant,np.zeros((SIZE,18)),optical,**OPTIONS)
+            nominal_only=compose_carriers(x,distant,np.zeros((SIZE,18)),np.ones_like(optical),**OPTIONS)
             scale=max(np.max(abs(reference)),np.max(abs(x)),np.max(abs(distant)))
             errors={family:float(np.max(abs(got[:,6*k:6*k+6]-reference[:,6*k:6*k+6]))/scale)
                     for k,family in enumerate(("sci","ref","tmi"))}
@@ -72,14 +74,23 @@ def compare(case, enabled):
             # exactly zero. Use the maximum input/output magnitude, not
             # division by the zero carrier or by MHz nominal offsets.
             assert scale>0.
-            assert max(errors.values())<2e-8, (case,errors,scale)
+            nominal_control=float(np.max(abs(nominal_only-reference))/scale)
+            # Check the optical-offset coefficient, not just the nominal
+            # carrier approximation. Retain the previous approximation as
+            # a discriminating control on the test-mass fixture.
+            print(f"{case}: calibrated errors={errors}, nominal-only={nominal_control:.3e}")
+            assert max(errors.values())<2e-12, (case,errors,scale,nominal_control)
+            if "test-mass" in enabled:
+                assert nominal_control>1e-10, (case,nominal_control)
             wrong=x.copy();wrong[:,6:12]*=-1.
-            wrong_prediction=compose_carriers(wrong,distant,np.zeros((SIZE,18)),**OPTIONS)
+            wrong_prediction=compose_carriers(wrong,distant,np.zeros((SIZE,18)),optical,**OPTIONS)
             tm_sign_control=float(np.max(abs(wrong_prediction-got))/scale)
             if "test-mass" in enabled:
                 assert tm_sign_control>1e-5, (case,tm_sign_control)
             return dict(case=case,enabled=enabled,scale_fractional_frequency=float(scale),
                 max_scaled_error=errors,testmass_sign_control=tm_sign_control,
+                nominal_only_control_error=nominal_control,
+                optical_ratio_range=[float(np.min(optical)),float(np.max(optical))],
                 input_backlink_peak=float(np.max(abs(backlink))),
                 input_testmass_peak=float(np.max(abs(tm))),
                 input_oms_peak_by_family=[float(np.max(abs(o))) for o in oms],nominal_hz=nu)

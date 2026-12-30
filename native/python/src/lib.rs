@@ -35,21 +35,22 @@ fn carrier_error(e:kernels::Error)->PyErr{
 }
 
 #[pyfunction]
-fn carrier_terms(gains:[f64;18])->PyResult<Vec<(usize,usize,Option<usize>,f64)>>{
-    Ok(carrier::carrier_terms(&gains).map_err(carrier_error)?.into_iter()
+fn carrier_terms(gains:[f64;18],optical:[f64;6])->PyResult<Vec<(usize,usize,Option<usize>,f64)>>{
+    Ok(carrier::carrier_terms(&gains,&optical).map_err(carrier_error)?.into_iter()
         .map(|t|(t.measurement,t.primitive,t.reception,t.coefficient)).collect())
 }
 
 #[pyfunction]
 fn compose_carriers(py:Python<'_>,local:Vec<[f64;39]>,incoming:Vec<[f64;6]>,
-    gains:Vec<[f64;18]>,max_working_bytes:usize)->PyResult<Vec<[f64;18]>>{
+    gains:Vec<[f64;18]>,optical:Vec<[f64;6]>,max_working_bytes:usize)->PyResult<Vec<[f64;18]>>{
     let bytes=local.len().checked_mul(39).and_then(|v|incoming.len().checked_mul(6)
         .and_then(|w|v.checked_add(w))).and_then(|v|gains.len().checked_mul(18)
+        .and_then(|w|v.checked_add(w))).and_then(|v|optical.len().checked_mul(6)
         .and_then(|w|v.checked_add(w))).and_then(|v|v.checked_mul(8))
         .ok_or_else(||PyMemoryError::new_err("carrier input size overflow"))?;
     let budget=max_working_bytes.checked_sub(bytes)
         .ok_or_else(||PyMemoryError::new_err("carrier input numeric budget exceeded"))?;
-    py.allow_threads(move ||carrier::compose(&local,&incoming,&gains,budget)).map_err(carrier_error)
+    py.allow_threads(move ||carrier::compose(&local,&incoming,&gains,&optical,budget)).map_err(carrier_error)
 }
 
 fn decode(data:&[u8])->PyResult<Vec<f64>>{
@@ -61,7 +62,7 @@ fn decode(data:&[u8])->PyResult<Vec<f64>>{
 
 #[pyfunction]
 fn project_carrier_factors<'py>(py:Python<'py>,local:&[u8],incoming:&[u8],nodes:usize,rank:usize,
-    gains:[f64;18],max_working_bytes:usize,max_terms:usize)->PyResult<Bound<'py,PyBytes>>{
+    gains:[f64;18],optical:[f64;6],max_working_bytes:usize,max_terms:usize)->PyResult<Bound<'py,PyBytes>>{
     if nodes==0 || rank==0{return Err(PyValueError::new_err("positive node and mode counts required"));}
     let stride=nodes.checked_mul(rank).and_then(|v|v.checked_mul(16))
         .ok_or_else(||PyMemoryError::new_err("carrier factor size overflow"))?;
@@ -71,7 +72,7 @@ fn project_carrier_factors<'py>(py:Python<'py>,local:&[u8],incoming:&[u8],nodes:
         return Err(PyValueError::new_err("invalid complex factor byte length"));
     }
     let inputs=local_len.checked_add(incoming_len).and_then(|v|v.checked_mul(2))
-        .and_then(|v|v.checked_add(18*8)).ok_or_else(||PyMemoryError::new_err("input size overflow"))?;
+        .and_then(|v|v.checked_add(24*8)).ok_or_else(||PyMemoryError::new_err("input size overflow"))?;
     let output=stride.checked_mul(18).ok_or_else(||PyMemoryError::new_err("output size overflow"))?;
     // Borrowed bytes and decoded buffers coexist. Reserve both the returned
     // factor and its simultaneous packed output before decoding inputs.
@@ -79,7 +80,7 @@ fn project_carrier_factors<'py>(py:Python<'py>,local:&[u8],incoming:&[u8],nodes:
         .ok_or_else(||PyMemoryError::new_err("carrier factor input/packing budget exceeded"))?;
     if output>budget{return Err(PyMemoryError::new_err("carrier factor output budget exceeded"));}
     let x=decode(local)?;let y=decode(incoming)?;
-    let values=py.allow_threads(move ||carrier::project_factors(&x,&y,nodes,rank,&gains,budget,max_terms))
+    let values=py.allow_threads(move ||carrier::project_factors(&x,&y,nodes,rank,&gains,&optical,budget,max_terms))
         .map_err(carrier_error)?;
     PyBytes::new_with(py,output,|buf|{
         for (dst,v) in buf.chunks_exact_mut(8).zip(values){dst.copy_from_slice(&v.to_le_bytes());}

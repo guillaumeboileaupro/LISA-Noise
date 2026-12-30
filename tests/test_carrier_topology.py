@@ -16,7 +16,7 @@ except ImportError:
 OPTIONS=dict(primitive_labels=CARRIER_PRIMITIVES,incoming_mosas=MOSAS,max_working_bytes=8_000_000)
 
 
-def reference_matrices(gains):
+def reference_matrices(gains,optical):
     """Independent receptor-first equations, expressed using names."""
     a=np.zeros((18,39));b=np.zeros((18,6))
     for lab in MOSAS:
@@ -35,7 +35,7 @@ def reference_matrices(gains):
                 term(f"laser_{adj}",1.)
                 term(f"backlink_{lab}",1.)
                 if family=="tmi":
-                    term(f"tm_{lab}",-2.)
+                    term(f"tm_{lab}",-2.*optical[MOSAS.index(lab)])
     return a,b
 
 
@@ -51,25 +51,26 @@ class SplitCarrierTests(unittest.TestCase):
         local=rng.standard_normal((17,39))*1e-14
         incoming=rng.standard_normal((17,6))*1e-14
         gains=rng.uniform(-1e-6,1e-6,(17,18))
-        actual=compose_carriers(local,incoming,gains,**OPTIONS)
+        optical=rng.uniform(.9,1.1,(17,6))  # deliberately exaggerated calibration control
+        actual=compose_carriers(local,incoming,gains,optical,**OPTIONS)
         expected=[]
-        for x,y,g in zip(local,incoming,gains):
-            a,b=reference_matrices(g)
+        for x,y,g,o in zip(local,incoming,gains,optical):
+            a,b=reference_matrices(g,o)
             expected.append(a@x+b@y)
         err=float(np.max(abs(actual-np.asarray(expected)))/1e-14)
         self.assertLess(err,4e-15)
         self.assertFalse(actual.flags.writeable)
         # Compare exported term meaning, including the receiver/remote distinction.
-        a,b=reference_matrices(gains[0])
+        a,b=reference_matrices(gains[0],optical[0])
         aa=np.zeros_like(a);bb=np.zeros_like(b)
-        for row,primitive,reception,coefficient in carrier_terms(gains[0]):
+        for row,primitive,reception,coefficient in carrier_terms(gains[0],optical[0]):
             if reception is None:
                 aa[row,primitive]+=coefficient
             else:
                 self.assertEqual(CARRIER_PRIMITIVES[primitive],f"laser_{MOSAS[reception][::-1]}")
                 bb[row,reception]+=coefficient
         np.testing.assert_array_equal(aa,a);np.testing.assert_array_equal(bb,b)
-        print(f"carrier sample normalized max error={err:.3e}, terms={len(carrier_terms(gains[0]))}")
+        print(f"carrier sample normalized max error={err:.3e}, terms={len(carrier_terms(gains[0],optical[0]))}")
 
     def test_complex_cross_spectra_and_reduced_limit(self):
         rng=np.random.default_rng(17)
@@ -81,8 +82,9 @@ class SplitCarrierTests(unittest.TestCase):
         remote_indices=[MOSAS.index(m[::-1]) for m in MOSAS]
         incoming=local[:,remote_indices]*delay[:,:,None]
         gains=np.linspace(-4e-7,4e-7,18)
-        actual=project_carrier_factors(local,incoming,gains,**OPTIONS,max_terms=1000000)
-        a,b=reference_matrices(gains)
+        optical=np.linspace(.95,1.05,6)
+        actual=project_carrier_factors(local,incoming,gains,optical,**OPTIONS,max_terms=1000000)
+        a,b=reference_matrices(gains,optical)
         ref=np.einsum("ab,fbk->fak",a,local)+np.einsum("ab,fbk->fak",b,incoming)
         # Compare full complex CSD including non-identical correlated drivers.
         csd=actual@actual.conj().transpose(0,2,1)
@@ -96,7 +98,7 @@ class SplitCarrierTests(unittest.TestCase):
         # exactly the previous reduced OMS_i + TM_i + D_i TM_reverse(i).
         # Mapping from sender-first link ij to DDPC MOSA ji is explicit.
         reduced=np.zeros_like(local);reduced[:,6:12]=local[:,6:12];reduced[:,18:24]=local[:,18:24]
-        y=project_carrier_factors(reduced,np.zeros_like(incoming),np.zeros(18),**OPTIONS,max_terms=1000000)
+        y=project_carrier_factors(reduced,np.zeros_like(incoming),np.zeros(18),np.ones(6),**OPTIONS,max_terms=1000000)
         difference=y[:,12:]-y[:,6:12]
         xi=y[:,:6]-.5*difference-.5*delay[:,:,None]*difference[:,remote_indices]
         old=reduced[:,18:24]+reduced[:,6:12]+delay[:,:,None]*reduced[:,6:12][:,remote_indices]
@@ -106,20 +108,21 @@ class SplitCarrierTests(unittest.TestCase):
 
     def test_invalid_inputs_and_budgets(self):
         x=np.zeros((2,39));y=np.zeros((2,6));g=np.zeros((2,18))
-        with self.assertRaises(ValueError):compose_carriers(x,y,g,**(OPTIONS|dict(incoming_mosas=MOSAS[::-1])))
-        with self.assertRaises(ValueError):compose_carriers(x,y,g+np.nan,**OPTIONS)
-        with self.assertRaises(MemoryError):compose_carriers(x,y,g,**(OPTIONS|dict(max_working_bytes=1)))
+        with self.assertRaises(ValueError):compose_carriers(x,y,g,np.ones((2,6)),**(OPTIONS|dict(incoming_mosas=MOSAS[::-1])))
+        with self.assertRaises(ValueError):compose_carriers(x,y,g+np.nan,np.ones((2,6)),**OPTIONS)
+        with self.assertRaises(ValueError):compose_carriers(x,y,g,np.zeros((2,6)),**OPTIONS)
+        with self.assertRaises(MemoryError):compose_carriers(x,y,g,np.ones((2,6)),**(OPTIONS|dict(max_working_bytes=1)))
         x=x[:,:,None].astype(complex);y=y[:,:,None].astype(complex)
         with self.assertRaises(ValueError):
-            project_carrier_factors(x,y,np.zeros(18),**OPTIONS,max_terms=1)
+            project_carrier_factors(x,y,np.zeros(18),np.ones(6),**OPTIONS,max_terms=1)
         with self.assertRaises(ValueError):
-            project_carrier_factors(x[:,:,:0],y[:,:,:0],np.zeros(18),**OPTIONS,max_terms=1000000)
+            project_carrier_factors(x[:,:,:0],y[:,:,:0],np.zeros(18),np.ones(6),**OPTIONS,max_terms=1000000)
         with self.assertRaises(MemoryError):
-            project_carrier_factors(x,y,np.zeros(18),**(OPTIONS|dict(max_working_bytes=1)),max_terms=1000000)
+            project_carrier_factors(x,y,np.zeros(18),np.ones(6),**(OPTIONS|dict(max_working_bytes=1)),max_terms=1000000)
         with self.assertRaises(ValueError):
-            project_carrier_factors(x+np.nan,y,np.zeros(18),**OPTIONS,max_terms=1000000)
+            project_carrier_factors(x+np.nan,y,np.zeros(18),np.ones(6),**OPTIONS,max_terms=1000000)
         with self.assertRaises(ValueError):
-            lisa_noise_native.project_carrier_factors(x.tobytes()[:-1],y.tobytes(),2,1,[0.]*18,8000000,1000000)
+            lisa_noise_native.project_carrier_factors(x.tobytes()[:-1],y.tobytes(),2,1,[0.]*18,[1.]*6,8000000,1000000)
 
 
 if __name__=="__main__":

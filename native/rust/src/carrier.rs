@@ -40,7 +40,7 @@ pub struct Term{
     pub coefficient:f64,
 }
 
-fn visit(gains:&[f64;CARRIERS],mut emit:impl FnMut(Term)){
+fn visit(gains:&[f64;CARRIERS],optical:&[f64;6],mut emit:impl FnMut(Term)){
     for i in 0..6{
         let mut term=|measurement,primitive,reception,coefficient|
             emit(Term{measurement,primitive,reception,coefficient});
@@ -59,18 +59,22 @@ fn visit(gains:&[f64;CARRIERS],mut emit:impl FnMut(Term)){
         }
         // Positive TM velocity toward local bench increases local beam
         // frequency on its round trip; beatnote subtracts that beam.
-        term(12+i,6+i,None,-2.);
+        term(12+i,6+i,None,-2.*optical[i]);
     }
 }
 
 /// Each gain is the signed carrier beatnote offset / nominal optical
 /// frequency / (1 + nominal local clock rate). The caller can supply
 /// different calibration at every reception. Zero disables clock coupling.
-pub fn carrier_terms(gains:&[f64;CARRIERS])->Result<Vec<Term>,Error>{
-    if gains.iter().any(|v|!v.is_finite()){return Err(Error::InvalidInput);}
+/// optical[i] is the local mean carrier frequency divided by the common
+/// nominal optical frequency. The reduced limit sets all ratios to one.
+pub fn carrier_terms(gains:&[f64;CARRIERS],optical:&[f64;6])->Result<Vec<Term>,Error>{
+    if gains.iter().any(|v|!v.is_finite()) || optical.iter().any(|v|!v.is_finite()||*v<=0.){
+        return Err(Error::InvalidInput);
+    }
     let mut terms=Vec::new();
     terms.try_reserve_exact(90).map_err(|_|Error::Allocation)?;
-    visit(gains,|term|terms.push(term));
+    visit(gains,optical,|term|terms.push(term));
     Ok(terms)
 }
 
@@ -79,19 +83,20 @@ fn mul(a:usize,b:usize)->Result<usize,Error>{a.checked_mul(b).ok_or(Error::Alloc
 /// Input rows share the reception time. incoming[i] is the differentiated
 /// delayed laser of REVERSE[i] at reception MOSA i, in the same normalization.
 pub fn compose(local:&[[f64;PRIMITIVES]],incoming:&[[f64;6]],
-    gains:&[[f64;CARRIERS]],max_working_bytes:usize)->Result<Vec<[f64;CARRIERS]>,Error>{
-    if local.is_empty() || incoming.len()!=local.len() || gains.len()!=local.len()
+    gains:&[[f64;CARRIERS]],optical:&[[f64;6]],max_working_bytes:usize)->Result<Vec<[f64;CARRIERS]>,Error>{
+    if local.is_empty() || incoming.len()!=local.len() || gains.len()!=local.len() || optical.len()!=local.len()
         || local.iter().flatten().chain(incoming.iter().flatten())
-            .chain(gains.iter().flatten()).any(|x|!x.is_finite()){
+            .chain(gains.iter().flatten()).any(|x|!x.is_finite())
+        || optical.iter().flatten().any(|v|!v.is_finite()||*v<=0.){
         return Err(Error::InvalidInput);
     }
     let bytes=mul(mul(local.len(),CARRIERS)?,8)?;
     if bytes>max_working_bytes{return Err(Error::Allocation);}
     let mut output=Vec::new();
     output.try_reserve_exact(local.len()).map_err(|_|Error::Allocation)?;
-    for ((x,y),g) in local.iter().zip(incoming).zip(gains){
+    for (((x,y),g),o) in local.iter().zip(incoming).zip(gains).zip(optical){
         let mut row=[0.;CARRIERS];
-        visit(g,|t|row[t.measurement]+=t.coefficient*match t.reception{
+        visit(g,o,|t|row[t.measurement]+=t.coefficient*match t.reception{
             Some(i)=>y[i],None=>x[t.primitive],
         });
         if row.iter().any(|v|!v.is_finite()){return Err(Error::NonFinite);}
@@ -106,7 +111,7 @@ pub fn compose(local:&[[f64;PRIMITIVES]],incoming:&[[f64;6]],
 /// already propagated laser factor, not a second independent realization.
 /// Output (node, carrier, mode, real/imag) is a factor, not a PSD.
 pub fn project_factors(local:&[f64],incoming:&[f64],nodes:usize,rank:usize,
-    gains:&[f64;CARRIERS],max_working_bytes:usize,max_terms:usize)->Result<Vec<f64>,Error>{
+    gains:&[f64;CARRIERS],optical:&[f64;6],max_working_bytes:usize,max_terms:usize)->Result<Vec<f64>,Error>{
     if nodes==0 || rank==0{return Err(Error::InvalidInput);}
     let stride=mul(rank,2)?;
     if local.len()!=mul(mul(nodes,PRIMITIVES)?,stride)?
@@ -118,7 +123,7 @@ pub fn project_factors(local:&[f64],incoming:&[f64],nodes:usize,rank:usize,
     let bytes=mul(len,8)?.checked_add(mul(90,std::mem::size_of::<Term>())?).ok_or(Error::Allocation)?;
     if bytes>max_working_bytes{return Err(Error::Allocation);}
     if mul(mul(nodes,stride)?,90)?>max_terms{return Err(Error::InvalidInput);}
-    let terms=carrier_terms(gains)?;
+    let terms=carrier_terms(gains,optical)?;
     let mut output=Vec::new();
     output.try_reserve_exact(len).map_err(|_|Error::Allocation)?;
     output.resize(len,0.);
@@ -144,27 +149,27 @@ mod tests{
         let mut x=[0.;PRIMITIVES];let mut y=[0.;6];let mut g=[0.;CARRIERS];
         x[0]=1.;x[2]=3.;x[6]=0.5;x[12]=2.;x[18]=0.25;x[24]=0.75;
         x[30]=1.25;x[36]=0.2;y[0]=4.;g[0]=0.5;g[6]=-0.5;g[12]=-0.5;
-        let got=compose(&[x],&[y],&[g],1024).unwrap()[0];
+        let got=compose(&[x],&[y],&[g],&[[1.;6]],1024).unwrap()[0];
         assert!((got[0]-3.15).abs()<1e-14);
         assert!((got[6]-4.85).abs()<1e-14);
         assert!((got[12]-4.35).abs()<1e-14);
-        let terms=carrier_terms(&g).unwrap();
+        let terms=carrier_terms(&g,&[1.;6]).unwrap();
         assert_eq!(terms.iter().filter(|t|t.reception.is_some()).count(),6);
         for i in 0..6{
             assert!(terms.contains(&Term{measurement:i,primitive:REVERSE[i],
                 reception:Some(i),coefficient:1.}));
         }
-        assert_eq!(compose(&[x],&[y],&[g],1),Err(Error::Allocation));
+        assert_eq!(compose(&[x],&[y],&[g],&[[1.;6]],1),Err(Error::Allocation));
     }
     #[test]
     fn factor_columns_preserve_complex_quadratures(){
         let mut x=vec![0.;PRIMITIVES*4];
         let mut y=vec![0.;6*4];
         x[0]=1.;x[1]=2.;y[0]=3.;y[1]=-4.;x[2]=0.5;x[3]=0.7;
-        let out=project_factors(&x,&y,1,2,&[0.;CARRIERS],8192,10000).unwrap();
+        let out=project_factors(&x,&y,1,2,&[0.;CARRIERS],&[1.;6],8192,10000).unwrap();
         assert_eq!(&out[..4],&[2.,-6.,-0.5,-0.7]);
-        assert!(project_factors(&x,&y,1,0,&[0.;CARRIERS],8192,10000).is_err());
-        assert_eq!(project_factors(&x,&y,1,2,&[0.;CARRIERS],1,10000),Err(Error::Allocation));
-        assert!(project_factors(&x,&y,1,2,&[0.;CARRIERS],8192,1).is_err());
+        assert!(project_factors(&x,&y,1,0,&[0.;CARRIERS],&[1.;6],8192,10000).is_err());
+        assert_eq!(project_factors(&x,&y,1,2,&[0.;CARRIERS],&[1.;6],1,10000),Err(Error::Allocation));
+        assert!(project_factors(&x,&y,1,2,&[0.;CARRIERS],&[1.;6],8192,1).is_err());
     }
 }

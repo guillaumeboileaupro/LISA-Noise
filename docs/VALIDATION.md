@@ -109,10 +109,12 @@ quantities expressed as fractional-frequency perturbations, the graph is
 
 - SCI_ij = externally propagated p_ji - p_ij + OMS_SCI_ij - a_ij q_i.
 - REF_ij = p_ik - p_ij + backlink_ij + OMS_REF_ij - b_ij q_i.
-- TMI_ij = p_ik - p_ij + backlink_ij + OMS_TMI_ij - 2 v_ij/c - b'_ij q_i.
+- TMI_ij = p_ik - p_ij + backlink_ij + OMS_TMI_ij - 2 r_ij v_ij/c - b'_ij q_i.
 
 Here p is the laser frequency fluctuation divided by the nominal optical
-frequency, v is the test-mass velocity towards the local optical bench,
+frequency, r is the local mean optical-frequency ratio to that nominal
+frequency (including the signed local offset), and v is the test-mass
+velocity towards the local optical bench,
 backlink and OMS are signed additive beatnote contributions, and q is
 the local oscillator rate perturbation. The signed gains a, b and b'
 are the appropriate carrier offset divided by the nominal optical frequency
@@ -131,7 +133,8 @@ The six distant laser terms have both a primitive identity and a receiver
 MOSA identity. Geometry/TDI supplies the differentiated retarded input
 (including the Doppler Jacobian) along the correct light path. The graph
 does not invent a delay, apply a filter, lock lasers or align clocks.
-The sample operator supports time-varying signed gains; the complex factor
+The sample operator supports time-varying signed gains and local carrier ratios;
+the complex factor
 operator is explicitly fixed-calibration and returns the projected
 factor, preserving common complex mode columns. Numeric allocations
 are bounded; Python conversion uses explicit budgets and no fallback.
@@ -141,14 +144,16 @@ time-variable calibration, compare all complex CSD entries, and verify
 the reduced limit of xi = SCI - (TMI-REF)/2 - D(TMI_reverse-REF_reverse)/2
 using the same externally supplied directed delays. In that limit, all
 laser, local reference/test-mass OMS, backlink and clock terms are zero,
-and the existing OMS + TM + D TM_reverse model is recovered. This is not
+the local carrier ratios are set to one, and the existing OMS + TM + D TM_reverse model is recovered. This is not
 a TDI eta computation; TDI owns the delay and laser-reduction combinations.
 
 The separate `split-carrier-reference.yml` workflow installs pinned
 LISA Instrument 2.3.0 and compares simulated TPS carrier fluctuations
 with the native graph on a bounded static fixture, using the actual
 simulated nominal frequency, locked laser and propagated distant streams,
-signed adjacent-beam backlink, test-mass velocity and OMS streams.
+signed adjacent-beam backlink, test-mass velocity, local carrier offsets
+and OMS streams. The nominal-frequency-only TMI coefficient is retained
+as a discriminating approximation control.
 Reference comparison uses clock noise disabled and no onboard filtering
 or moving-arm geometry. The full split-model qualification remains open:
 sideband modulation and clock/ranging measurements, angular/longitudinal
