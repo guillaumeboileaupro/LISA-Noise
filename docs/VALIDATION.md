@@ -232,6 +232,26 @@ At the nominal amplitude the simulator resamples data at noisy clock times.
 That second-order product is outside this linear model: the relative error
 scales exactly with clock amplitude, which the script asserts. Reversing the
 clock readout sign gives an error of 1.25. [Results](results/split-sideband-instrument.json).
-These are local results; CI is pending. Nominal clock frequency offsets,
+CI runs [52773804892](https://github.com/guillaumeboileaupro/LISA-Noise/actions/runs/52773804892) and
+[52773804865](https://github.com/guillaumeboileaupro/LISA-Noise/actions/runs/52773804865)
+passed. Nominal clock frequency offsets,
 moving arms, TMI sidebands, ranging, locking and filtering are not covered by
 this comparison.
+
+## Deterministic glitches (LN-02.3c)
+
+`lisa_noise.glitches` gives functions of time for one primitive of the split
+graph, with the units and sign of its noise. All use one unit-area pulse,
+`(exp(-t/a)-exp(-t/b))/(a-b)`, or its integral, a smooth step.
+
+| Glitch | Primitive | Fractional frequency |
+|---|---|---|
+| Test-mass velocity change `dv` | `tm_ij` | `dv/c` times the step |
+| Readout phase jump `dx`, as a displacement | `oms_sci`, `oms_ref`, `oms_tmi`, `oms_sci_sb`, `oms_ref_sb` | `dx/c` times the pulse |
+| Laser frequency step `dnu` | `laser_ij` | `dnu/nu` times the step |
+
+Tests check the step against the numerical integral of the pulse, equal time
+constants, zero before the onset, final values in physical units, and that every
+label exists in the graph. Amplitudes, durations and shapes are caller inputs.
+No measured catalogue or rate is included, and no comparison with LISA
+Instrument glitch files has been made.
