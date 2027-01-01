@@ -87,5 +87,4 @@ mandatory native tests in CI.
 Open. Production code uses GW-Constants; the literals in `noise_evidence.py` and in the
 tests are independent on purpose. No test searches the sources for copied constants.
 
-GW-Core is pinned to `7779e76` here and to `d489b04` in LISA-TDI. Both CIs pass, but the
-two repositories are not tested with the same version.
+GW-Core is pinned to `d489b04`, the revision used by LISA-TDI.
