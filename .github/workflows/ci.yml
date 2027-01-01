@@ -57,4 +57,5 @@ jobs:
             .venv/bin/python scripts/benchmark_secondary.py --backend python --bins "$bins"
             .venv/bin/python scripts/benchmark_secondary.py --backend rust --bins "$bins"
             .venv/bin/python scripts/benchmark_secondary.py --backend rust --bins "$bins" --workers 4
+            .venv/bin/python scripts/benchmark_correlated.py --bins "$bins" --workers 4
           done

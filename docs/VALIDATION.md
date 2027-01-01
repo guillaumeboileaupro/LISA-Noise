@@ -278,3 +278,45 @@ constants, zero before the onset, final values in physical units, and that every
 label exists in the graph. Amplitudes, durations and shapes are caller inputs.
 No measured catalogue or rate is included, and no comparison with LISA
 Instrument glitch files has been made.
+
+## Correlated primitives in Rust (LN-03.5, LN-06.1, LN-06.2)
+
+`lisa_noise.correlated` gives the static complex CSD of a sparse measurement graph whose
+primitive noises share common modes, with real weights and delays. Auto PSDs do not
+depend on the correlations, and the CSD is positive semidefinite by construction. Three
+graphs are provided: the six reduced links, the 18 split carriers, and the 30 carriers
+and sidebands. Weights and delays are assumptions of the caller, not measured values.
+
+`tests/test_correlated.py` checks, for Python and Rust:
+
+| Check | Limit, relative to the auto spectra |
+|---|---:|
+| Link CSD against the equations expanded pair by pair, three modes | 2e-14 |
+| No correlation, against the existing link model | 3e-15 |
+| `link_covariance` shared-driver scenario | 1e-14 |
+| Split carriers (39 primitives) and sidebands (57), Rust against NumPy | 2e-14 |
+| Split carriers against `project_carrier_factors` | 2e-14 |
+| Fully shared noise has rank one | 2e-15 |
+| Rust, any block size or worker count | same bits |
+
+The result comes in blocks below a stated budget, so a long grid never has to be held in
+memory. Single local runs of `scripts/benchmark_correlated.py`, 16 MiB blocks, NumPy on
+one thread. The time includes the PSDs, computed in NumPy:
+
+| Case | NumPy | Rust, 1 worker | Rust, 4 workers | Memory added by Rust | Whole CSD |
+|---|---:|---:|---:|---:|---:|
+| 6 links, 200,000 bins | 1.25 s | 0.31 s | 0.23 s | 22 MiB | 109 MiB |
+| 6 links, 2,000,000 bins | 9.7 s | 3.0 s | 2.1 s | 23 MiB | 1.1 GiB |
+| 30 split measurements, 20,000 bins | 1.6 s | 0.30 s | 0.20 s | 23 MiB | 274 MiB |
+
+Four years of data at full resolution up to 0.1 Hz, 12,600,000 bins, take 14 s with four
+workers and add 23 MiB; the whole CSD would need 6.8 GiB.
+
+Profile for 6 links, 200,000 bins, one worker: PSDs in NumPy 0.13 s, packing 0.002 s,
+native call 0.17 s, reading the result without a copy. With four workers the native call
+takes 0.11 s: copying the result is serial. `correlated_spectrum` also runs the GW-Core
+matrix checks on the whole grid and takes 2.3 s; use the blocks on long grids.
+
+Limits: static arms, real constant weights and delays, Gaussian second-order statistics
+only. Random draws are tested separately in GW-Core. The older `static_link_spectrum`
+call keeps its Python lists and is still no faster than NumPy.
