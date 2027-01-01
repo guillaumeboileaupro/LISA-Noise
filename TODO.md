@@ -6,7 +6,7 @@ Status of each requirement: [acceptance review](docs/ACCEPTANCE.md).
 - [x] **LN-02 - Model acceleration and optical metrology noise**: Implement documented reference expressions with explicit instrument configurations and physically admissible parameter ranges.
 - [ ] **LN-03 - Represent correlated noise**: Specify cross-spectral matrices, Hermitian symmetry, positive semidefiniteness and correlation scenarios; validate numerical conditioning.
 - [x] **LN-04 - Generate reproducible noise realizations**: Establish seed-controlled time-series and frequency-domain generation with documented normalization and sampling.
-- [ ] **LN-05 - Qualify reference spectra and noise ensembles**: Compare limiting behavior, units, spectral shape, ensemble statistics and covariance against identified scientific references.
+- [x] **LN-05 - Qualify reference spectra and noise ensembles**: Compare limiting behavior, units, spectral shape, ensemble statistics and covariance against identified scientific references.
 - [ ] **LN-06 - Optimize and package noise workflows**: Benchmark wall time, memory and numerical agreement on representative workloads; provide independent Python API, CLI and notebook examples.
 
 ## Implementation checkpoints
@@ -37,7 +37,7 @@ Complete these checkpoints within their parent tasks; keep the parent open until
 - [x] Compare short, independently seeded fractional-frequency observation periodograms against the new model after TDI propagation. Record sample interval, duration, modeled band and ensemble sampling uncertainty. Laser and moving-arm measurements are separate qualification stages.
   - Done in LISA-TDI on static arms, TDI-1 and TDI-2, 64 records per case: full XYZ/AET CSD within 2.4 standard errors. [LISA-TDI PR #52](https://github.com/guillaumeboileaupro/LISA-TDI/pull/52), [CI 53142296651](https://github.com/guillaumeboileaupro/LISA-TDI/actions/runs/53142296651), [ESA CI 53142296683](https://github.com/guillaumeboileaupro/LISA-TDI/actions/runs/53142296683).
 - [x] Treat the external noise-4a archive as an opt-in comparison; identify its calibration before comparing any native frequency fluctuation to fractional frequency.
-  - Opt-in workflow; the archive is in Hz of beatnote frequency, so PSDs are in Hz^2/Hz ([data qualification](docs/DATA_QUALIFICATION.md)). The comparison itself belongs to LN-05.
+  - Opt-in workflow; the archive is in Hz of beatnote frequency, so PSDs are in Hz^2/Hz ([data qualification](docs/DATA_QUALIFICATION.md)). Compared with the model on all samples: agreement from 0.1 to 150 mHz once the simulator's digital filters are included ([run 53194887944](https://github.com/guillaumeboileaupro/LISA-Noise/actions/runs/53194887944)).
 
 ### Directed secondary noise
 

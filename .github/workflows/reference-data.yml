@@ -17,7 +17,7 @@ jobs:
       - name: Install pinned reference readers
         run: |
           python3 -m venv .venv
-          .venv/bin/python -m pip install numpy==2.3.5 h5py==3.14.0 "gw-core @ git+https://github.com/guillaumeboileaupro/GW-Core.git@c5f41f0e37514269b5cf546d2298f759d89ac9dd"
+          .venv/bin/python -m pip install -r requirements-test.txt h5py==3.14.0 -e ".[spectral]"
       - name: Retrieve and verify published noise-only dataset
         run: .venv/bin/python -m gw_core.reference_data fetch data/noise-4a.json "${RUNNER_TEMP}/noise-4a"
       - name: Inspect source metadata and HDF5 schema
