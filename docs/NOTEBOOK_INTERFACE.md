@@ -60,8 +60,8 @@ The evidence level is **numerical fixture**. Arms are static, delays are periodi
 
 | Open item | Consequence for notebooks |
 | --- | --- |
-| LN-02.3, split interferometry contract | Laser, clock, ranging and optical-bench noise are not in the link spectra |
-| LN-03.1, LN-03.2, correlation scenarios | Shared fractions and delays are synthetic; do not present them as Pathfinder results |
+| Scope of this fixture (the split contract, LN-02.3, is separate) | Laser, clock, ranging and optical-bench noise are not in the link spectra |
+| LN-03.2, Pathfinder inputs | Shared fractions and delays are synthetic; do not present them as Pathfinder results |
 | LN-05, reference qualification | Comparison with the published noise-only archive is incomplete |
 | LN-06, packaging | Pin commits; no wheel is published |
 

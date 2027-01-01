@@ -1,0 +1,91 @@
+# Acceptance review of LN-01 to LN-06 (2027-01-01)
+
+Each requirement of [SPECIFICATIONS.md](../SPECIFICATIONS.md) against tests and CI.
+"Done" means the evidence exists and its CI passed. It is not a mission-level
+qualification: noise levels are nominal or illustrative. Evidence from LISA-TDI is
+named as such; the pull requests and CI runs are in [TODO.md](../TODO.md).
+
+| Task | Status | What is missing |
+|---|---|---|
+| LN-01 Contracts | Done | - |
+| LN-02 Acceleration and optical metrology noise | Done | - |
+| LN-03 Correlated noise | Open | Uncertainty metadata for Pathfinder inputs (LN-03.2); correlated drivers in the native link kernel (LN-03.5) |
+| LN-04 Reproducible realizations | Done | - |
+| LN-05 Reference spectra and ensembles | Open | High-precision low-frequency check (LN-05.1); model against the noise-4a archive |
+| LN-06 Performance and packaging | Open | Wheels, memory on long grids, chunked output |
+
+## LN-01
+
+| Requirement | Evidence |
+|---|---|
+| Measurement labels | Six directed links; 18 carrier and 30 carrier-plus-sideband measurements with named primitives; other orders are refused (`test_carrier_topology`, `test_sideband_topology`) |
+| Units and PSD convention | One-sided, per Hz, explicit amplitude unit in every `SpectralMatrix` ([conventions](NOTEBOOK_INTERFACE.md#supported-interfaces)) |
+| Sampling axes | GW-Core `SampleAxis` and `FrequencyAxis` |
+| Parameter domains | Explicit positive band; negative, nonfinite and out-of-range inputs are refused, in Python and Rust |
+
+## LN-02
+
+| Requirement | Evidence |
+|---|---|
+| Reference expressions | arXiv:2105.04283, Eq. 38 (`test_spectral`); arXiv:2303.15929, Eqs. 2.18-2.22 (`test_fractional_frequency`, `test_directed_secondary`, `test_native_secondary`) |
+| Instrument configuration | Separate acceleration and displacement levels for each link, six unequal light times |
+| Split interferometry | Carriers and SCI/REF sidebands against LISA Instrument 2.3.0 ([results](VALIDATION.md#recorded-split-carrier-qualification)) |
+
+Limits kept: TMI sidebands are not modelled; glitches have no measured catalogue and were
+not compared with LISA Instrument glitch files.
+
+## LN-03
+
+| Requirement | Evidence |
+|---|---|
+| Hermitian symmetry, positive semidefiniteness, coherence bounds | `test_link_covariance`, including the rank-one limit |
+| Correlation scenarios | Shared drivers on links; correlated factors through the split equations; 57 correlated primitives through TDI (LISA-TDI) |
+| Clocks and ranging | LISA-TDI, against nested equations |
+| Pathfinder inputs | **Partial.** Coherence and Eq. 8 of arXiv:2204.03867 on synthetic data; no uncertainty metadata, no measured data here |
+
+## LN-04
+
+| Requirement | Evidence |
+|---|---|
+| Normalization | 768 draws against the complex CSD (`test_bandlimited_seeded_noise_ensemble`) |
+| Time and frequency domains, seeds | `python -m lisa_noise.noise_evidence`, run in CI; repeated runs give identical files |
+| Metadata and disjoint realizations | `lisa_tdi.mixture` in LISA-TDI, for the reduced TM/OMS model only |
+
+## LN-05
+
+| Requirement | Evidence |
+|---|---|
+| Units, spectral shape, limits | `test_fractional_frequency`, `test_spectral` |
+| Ensemble statistics and covariance | `noise_evidence`; static arms and orbital segments in LISA-TDI |
+| Independent simulator | **Partial.** LISA Instrument carriers through TDI (LISA-TDI); clock, ranging, sideband and jitter noise were off |
+| Low-frequency precision | **Missing.** Analytic limit only |
+| Published archive | **Missing.** noise-4a is read, checked and its spectra computed; it is not compared with the model |
+
+## LN-06
+
+| Requirement | Evidence |
+|---|---|
+| Time, memory and agreement | `scripts/benchmark_secondary.py`, run in CI on small grids |
+| Python API, CLI, notebook example | [Notebook interface](NOTEBOOK_INTERFACE.md) and its command, run in CI; no notebook file |
+| Installation | **Missing.** Source install and a conda recipe; no wheel |
+
+Local run, 200,000 bins, one worker: NumPy 2.1 s, Rust 2.7 s, about 700 MiB each.
+Most of the time is spent in the GW-Core matrix checks, not in either kernel.
+**The Rust kernel gives no speedup here** (LN-06.2).
+
+## Native production gate
+
+Open. TM/OMS spectra, link covariance, split carriers and sidebands are in Rust, with
+mandatory native tests in CI.
+
+- Python only: correlated links (`link_covariance.py`), `glitches.py`, `pathfinder.py`.
+- Bounded, chunked output is missing.
+- Distributed execution has not been qualified for this repository.
+
+## Constants gate
+
+Open. Production code uses GW-Constants; the literals in `noise_evidence.py` and in the
+tests are independent on purpose. No test searches the sources for copied constants.
+
+GW-Core is pinned to `7779e76` here and to `d489b04` in LISA-TDI. Both CIs pass, but the
+two repositories are not tested with the same version.
