@@ -45,4 +45,25 @@ The archive test-mass noise has no (f/8 mHz)^4 term, unlike the LISA-Noise model
 | Same without the 8 mHz term | 11.3 | 2.4 |
 | Same with the simulator's digital filters | 11.8 | 2.4 |
 
-All three agree with the archive, so these few values cannot tell them apart. The full-archive workflow now also averages the residuals over frequency bands, away from the TDI zeros. **That run has not been made yet.**
+All three agree with the archive, so these few values cannot tell them apart. The whole archive does.
+
+**All samples, in frequency bands** ([run 53194887944](https://github.com/guillaumeboileaupro/LISA-Noise/actions/runs/53194887944), [values](results/noise-4a_band_residuals.json)). Measured over expected mean power in A / E / T, away from the TDI zeros, without the 8 mHz term:
+
+| Band, mHz | Standard error | Analog noise curves | With the simulator's digital filters |
+| --- | ---: | --- | --- |
+| 0.1-0.3 | 0.0176 | 0.995 / 1.012 / 0.981 | 0.995 / 1.012 / 0.981 |
+| 0.3-1 | 0.0094 | 1.000 / 1.006 / 0.993 | 1.000 / 1.006 / 0.993 |
+| 1-3 | 0.0056 | 1.006 / 1.001 / 1.000 | 1.006 / 1.001 / 1.000 |
+| 3-10 | 0.0030 | 0.998 / 0.993 / 0.998 | 1.000 / 0.995 / 1.000 |
+| 10-20 | 0.0025 | 0.984 / 0.992 / 0.986 | 0.996 / 1.004 / 0.999 |
+| 20-40 | 0.0018 | 0.953 / 0.952 / 0.952 | 1.002 / 1.000 / 1.000 |
+| 40-60 | 0.0018 | 0.874 / 0.874 / 0.874 | 0.999 / 0.999 / 0.999 |
+| 60-80 | 0.0018 | 0.763 / 0.766 / 0.765 | 0.998 / 1.002 / 1.000 |
+| 80-100 | 0.0018 | 0.640 / 0.643 / 0.642 | 1.000 / 1.004 / 1.004 |
+| 100-150 | 0.0011 | 0.408 / 0.407 / 0.408 | 1.001 / 1.000 / 1.001 |
+| 150-200 | 0.0011 | 0.137 / 0.137 / 0.133 | 0.965 / 0.966 / 0.927 |
+
+- With the digital filters, the 30 values from 0.1 to 150 mHz agree with the model: chi2 is 27. The units, levels, carrier frequency and TDI-2 transfer are therefore confirmed on an independent simulation.
+- The analog curves agree below 10 mHz. Above, the archive has less noise than the curves it is meant to follow, by 5 % at 20-40 mHz and 36 % at 80-100 mHz, because it is simulated at 0.5 Hz. Do not use it as a reference for analog noise levels there.
+- The LISA-Noise model with its 8 mHz term is 4 to 5 % above the archive from 3 to 10 mHz. This is a difference of definition between the two models.
+- From 150 to 200 mHz the archive is 3 to 7 % below the model. This is not explained here; the interpolation of delays close to the 250 mHz Nyquist frequency is a possible cause.

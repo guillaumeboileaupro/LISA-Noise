@@ -11,7 +11,7 @@ named as such; the pull requests and CI runs are in [TODO.md](../TODO.md).
 | LN-02 Acceleration and optical metrology noise | Done | - |
 | LN-03 Correlated noise | Open | Uncertainty metadata for Pathfinder inputs (LN-03.2); correlated drivers in the native link kernel (LN-03.5) |
 | LN-04 Reproducible realizations | Done | - |
-| LN-05 Reference spectra and ensembles | Open | Model against the noise-4a archive in frequency bands |
+| LN-05 Reference spectra and ensembles | Done | - |
 | LN-06 Performance and packaging | Open | Wheels, memory on long grids, chunked output |
 
 ## LN-01
@@ -59,7 +59,7 @@ not compared with LISA Instrument glitch files.
 | Ensemble statistics and covariance | `noise_evidence`; static arms and orbital segments in LISA-TDI |
 | Independent simulator | **Partial.** LISA Instrument carriers through TDI (LISA-TDI); clock, ranging, sideband and jitter noise were off |
 | Low-frequency precision | 50-digit references from 10 nHz to 10 mHz ([limits](VALIDATION.md#low-frequency-precision-ln-051)) |
-| Published archive | **Partial.** The model agrees with 15 spectral values of noise-4a within 9 % sampling errors ([comparison](DATA_QUALIFICATION.md#comparison-with-the-noise-model)); the band comparison on all samples has not been run |
+| Published archive | All samples of noise-4a, 0.1 to 150 mHz, agree with the model and the simulator's digital filters within 0.1 to 2 % sampling errors ([comparison](DATA_QUALIFICATION.md#comparison-with-the-noise-model)) |
 
 ## LN-06
 
