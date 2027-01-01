@@ -1,0 +1,68 @@
+# Notebook interface
+
+This page lists the LISA-Noise interfaces that scientific notebooks can use, the evidence available for them and what remains unqualified. Notebooks call these functions; they do not reimplement them.
+
+## Installation
+
+LISA-Noise has no published release. Pin a full commit SHA and record it with the notebook output:
+
+```bash
+git clone https://github.com/guillaumeboileaupro/LISA-Noise.git && cd LISA-Noise
+git checkout <commit>
+python -m pip install -r requirements-test.txt ".[spectral]" ./native/python
+```
+
+`requirements-test.txt` pins the compatible GW-Core commit. `./native/python` builds the Rust backend and needs a Rust toolchain. Rust is the default backend; `backend="python"` selects the reference explicitly. There is no silent fallback.
+
+## Reproducible evidence
+
+```bash
+python -m lisa_noise.noise_evidence results/lisa-noise --seed 20270101
+```
+
+The command creates a new directory, prints the evidence and exits with status 1 if a check fails. It needs no network, about one second and 100 MB of memory. Without the native extension, add `--backend python`; the native comparison is then absent from the evidence.
+
+| File | Content |
+| --- | --- |
+| `evidence.json` | Configuration, seed, software versions, check values with limits, file digests; schema `lisa-noise/noise-evidence/1` |
+| `spectra.npz` | `frequency_hz`; `tm_psd`, `oms_psd` (frequency, link); `link_csd` (frequency, link, link); `correlated_optical_csd`, `correlated_acceleration_csd` |
+| `samples.npz` | First realization (sample, link): `link_samples`, `tm_samples`, `oms_samples`, `retarded_reverse_tm_samples` |
+
+Spectra without the `correlated_` prefix are fractional-frequency densities in Hz^-1. The `correlated_` spectra are normalized path-length densities in Hz^-1. They are different observables and must not be added. The two correlated components are independent, so their sum is the total.
+
+| Check | Limit | Meaning |
+| --- | --- | --- |
+| Twelve-driver oracle | 3e-14 | Link CSD equals a separate SI factorization with six TM and six OMS drivers, including unequal light times |
+| Correlated scenario oracle | 3e-14 | Optical cross spectra and phases match their elementwise expression |
+| Native reference | 3e-14 | Rust and Python link CSDs agree |
+| Out-of-band model power | 0 | Both models are exactly zero outside 1 mHz to 0.1 Hz |
+| Out-of-band measured power | 1e-20 relative | The same cutoffs hold in every measured link realization |
+| Measured links | 5 standard errors | Drivers delayed and composed in the time domain reproduce the complex link CSD; 64 realizations |
+| Measured delays | 5 standard errors | The Gaussian score of each light time is zero; this detects a wrong propagation phase or sign that a frequency average can hide |
+| Correlated links | 5 standard errors | Realizations of the correlated scenario reproduce its complex CSD; 64 realizations |
+
+Spectral errors are relative to the auto spectra of the two channels. Repeated runs in the same environment give identical files. Other NumPy, CPU or FFT versions can change the last digits, so compare values with tolerances and digests only within one environment.
+
+## Supported interfaces
+
+| Interface | Input | Output |
+| --- | --- | --- |
+| `fractional_frequency.FractionalFrequencyNoise` | TM acceleration ASD in m s^-2 Hz^-1/2, OMS displacement ASD in m Hz^-1/2 | TM and OMS PSDs; equal-arm link CSD |
+| `directed_secondary.DirectedSecondaryNoise` | Six level pairs, six directed light times in s, explicit band in Hz | Driver PSDs (frequency, 6); static link `SpectralMatrix` |
+| `directed_secondary.combine_secondary_measurements` | OMS, TM and already retarded reverse TM samples (sample, 6) | Link samples |
+| `link_covariance.link_noise_covariances` | Six normalized levels; optional shared power fractions and delays | Separate optical and acceleration CSDs, total and band mask |
+
+Conventions: links are in sender-receiver order `12, 21, 13, 31, 23, 32`. The link measurement is eta_i = OMS_i + TM_i + D_i TM_reverse(i), with D_i = exp(-2 pi i f tau_i). Spectra are one-sided per Hz with S_ij = E[X_i X_j*] and X_k = sum x_n exp(-2 pi i k n / N). The band is always explicit; values outside it are zero, not extrapolated. Invalid input raises `ValueError`; a missing native extension raises `ImportError`.
+
+## Qualification status and blockers
+
+The evidence level is **numerical fixture**. Arms are static, delays are periodic over the record, and noise levels and correlations are assumed values. The fixture uses optical noise ten times below the 15 pm/sqrt(Hz) reference level, because at that level these short records cannot reveal a wrong light time. Nothing here is a mission noise budget, a measured precursor correlation or physically qualified noise. All content is generated under GPL-3.0-only; no external data are used. See [data qualification](DATA_QUALIFICATION.md) for the separate external references and their terms.
+
+| Open item | Consequence for notebooks |
+| --- | --- |
+| LN-02.3, split interferometry contract | Laser, clock, ranging and optical-bench noise are not in the link spectra |
+| LN-03.1, LN-03.2, correlation scenarios | Shared fractions and delays are synthetic; do not present them as Pathfinder results |
+| LN-05, reference qualification | Comparison with the published noise-only archive is incomplete |
+| LN-06, packaging | Pin commits; no wheel is published |
+
+Moving arms and time-delay interferometry belong to LISA-TDI.
