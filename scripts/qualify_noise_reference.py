@@ -2,7 +2,7 @@
 """Inspect every sample of the pinned official TDI-2 data and estimate CSDs.
 
 Archive identity and numerical integrity are separate from physical model
-comparison. No inferred calibration or training is performed.
+comparison, which uses scripts/noise_reference_model.py. Nothing is fitted.
 """
 import argparse
 import json
@@ -11,6 +11,10 @@ from pathlib import Path
 import h5py
 import numpy as np
 from gw_core.reference_data import Artifact, verify
+
+from noise_reference_model import VARIANTS, band_residuals
+
+BAND_EDGES_HZ = (1e-4, 3e-4, 1e-3, 3e-3, 1e-2, .02, .04, .06, .08, .1, .15, .2)
 
 
 def main():
@@ -77,13 +81,15 @@ def main():
                              "coherence_squared":MSC.tolist()})
         print(json.dumps({"reference":"doi:10.5281/zenodo.15698080",
                           "observable":"TDI-2 Michelson; see source calibration",
-                          "spectral_units":"archive-native squared per Hz; calibration not inferred",
+                          "spectral_units":"Hz^2/Hz, carrier beatnote frequency",
                           "sample_count":n,"dt_s":dt,"all_samples_finite":True,
                           "uniform_timestamps":True,"segment_samples":segment,
                           "segment_count":count,"tail_samples":n-count*segment,
                           "basis":"A=(Z-X)/sqrt(2), E=(X-2Y+Z)/sqrt(6), T=(X+Y+Z)/sqrt(3)",
                           "window":"Hann","one_sided":True,"frequency_resolution_hz":float(f[1]),
-                          "summary":selected,"physics_qualified":False},indent=2))
+                          "summary":selected,
+                          "band_residuals":{v:band_residuals(f,auto,count,BAND_EDGES_HZ,v)
+                                            for v in VARIANTS},"physics_qualified":False},indent=2))
 
 
 if __name__ == "__main__":

@@ -31,4 +31,18 @@ The [ESA AIO interface](https://lpf.esac.esa.int/lpfsa/#aio) returned actual met
 
 ### Full sampled-data evidence
 
-[GitHub Actions run 52362544942](https://github.com/guillaumeboileaupro/LISA-Noise/actions/runs/52362544942) verified the generation notebook and every timestamp and sample (all finite; no gaps on the declared uniform 2 s grid). It computed one-sided XYZ and A/E/T CSDs on 120 nonoverlapping 131072-sample Hann segments, with 50161 tail samples excluded only from the Welch average. The published generation notebook labels TDI in Hz (carrier beatnote frequency fluctuations), so the PSD/CSD units are Hz^2/Hz, not normalized path-length power. See [actual reference diagnostics](results/noise-4a_reference.json). Transfer-model residuals against the exact Spritz reference and independent realization qualification are still required.
+[GitHub Actions run 52362544942](https://github.com/guillaumeboileaupro/LISA-Noise/actions/runs/52362544942) verified the generation notebook and every timestamp and sample (all finite; no gaps on the declared uniform 2 s grid). It computed one-sided XYZ and A/E/T CSDs on 120 nonoverlapping 131072-sample Hann segments, with 50161 tail samples excluded only from the Welch average. The published generation notebook labels TDI in Hz (carrier beatnote frequency fluctuations), so the PSD/CSD units are Hz^2/Hz, not normalized path-length power. See [actual reference diagnostics](results/noise-4a_reference.json). Independent realizations are still required.
+
+### Comparison with the noise model
+
+`scripts/noise_reference_model.py` predicts the A, E and T spectra from the published generation notebook: 2.4e-15 m s^-2 Hz^-1/2 of test-mass noise, 7.9e-12 m Hz^-1/2 of readout noise in the inter-spacecraft interferometers only, light times of 8.3 s. The carrier, 2.816e14 Hz, is the LISA Instrument default. Nothing is fitted.
+
+The archive test-mass noise has no (f/8 mHz)^4 term, unlike the LISA-Noise model. Three variants are compared with the 15 committed values (five frequencies, three channels, 9 % sampling error each):
+
+| Variant | Chi2, 15 values | Largest difference, standard errors |
+| --- | ---: | ---: |
+| LISA-Noise model, archive levels | 12.6 | 2.4 |
+| Same without the 8 mHz term | 11.3 | 2.4 |
+| Same with the simulator's digital filters | 11.8 | 2.4 |
+
+All three agree with the archive, so these few values cannot tell them apart. The full-archive workflow now also averages the residuals over frequency bands, away from the TDI zeros. **That run has not been made yet.**
