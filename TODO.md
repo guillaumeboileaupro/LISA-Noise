@@ -17,8 +17,8 @@ Complete these checkpoints within their parent tasks; keep the parent open until
   - Two models, kept apart: `spectral.py` (normalized path length) and `fractional_frequency.py` (SI levels). Reference values, conversion and low-frequency limit are tested.
 - [x] **LN-03.1 - Develop correlation scenarios**: Distinguish independently generated LISA noise, correlated link noise and measured precursor noise. Validate Hermitian symmetry, positive semidefiniteness and correlation bounds.
   - Independent and shared-driver links in `link_covariance.py`; the measured precursor has its own module, `pathfinder.py`. Measured inputs belong to LN-03.2.
-- [ ] **LN-03.2 - Model Pathfinder-to-LISA comparison inputs**: Separate measured input quantities from extrapolation assumptions; specify uncertainty metadata and prepare synthetic correlated cases without requiring measured data.
-  - Open: the coherence functions carry no uncertainty metadata.
+- [x] **LN-03.2 - Model Pathfinder-to-LISA comparison inputs**: Separate measured input quantities from extrapolation assumptions; specify uncertainty metadata and prepare synthetic correlated cases without requiring measured data.
+  - Done: `pathfinder.FamilyCoherence` holds the input, its origin, source, segment count and sampling error; `extrapolate_link_psds` lists the extrapolation assumptions separately. Checked on synthetic records of known coherence (`tests/test_pathfinder.py`). No measured data here.
 - [x] **LN-04.1 - Validate stochastic noise realization normalization**: Compare ensemble PSD/CSD against specified spectra, document DC/Nyquist and complex Fourier conventions; test repeatable independent streams.
 - [x] **LN-05.1 - Qualify low-frequency numerical stability**: Compare analytical and high-precision reference limits; test cancellation, nonfinite outputs and frequency-domain constraints.
   - Done: `tests/test_low_frequency.py` compares both backends with 50-digit references from 10 nHz to 10 mHz. See [validation](docs/VALIDATION.md#low-frequency-precision-ln-051).
@@ -64,7 +64,8 @@ Complete these checkpoints within their parent tasks; keep the parent open until
 ## Native-first architecture correction
 
 - [ ] **Native production gate**: Port calibrated link-level noise and covariance propagation to Rust; use C++ for qualified GPU kernels; keep physical model parameters and topology explicit. Python is a scientific reference and wrapper. Record owned native API, shared data schema, independent scientific parity, Linux build, parallel CPU and bounded-memory measurements. Qualify CUDA/ROCm and distributed execution by workload; do not close this gate on documentation or Python-only tests.
-- [ ] **Constants and configuration gate**: Audit all physical literals and consume versioned GW-Constants where applicable; retain explicit configuration, reference fixtures and historical parameter sets; test unit and binary64 parity.
+- [x] **Constants and configuration gate**: Audit all physical literals and consume versioned GW-Constants where applicable; retain explicit configuration, reference fixtures and historical parameter sets; test unit and binary64 parity.
+  - Done: `tests/test_constants.py` scans sources, scripts and production Rust for copied catalog values, requires one GW-Constants revision everywhere, and checks the native speed of light. One independent copy is allowed, in `noise_evidence.py`.
 
 - [x] Replace audited production physical literals with GW-Constants 9fe32be; unchanged nominal model choices and independent test values. Verify remaining literals as model inputs or dedicated reference cases.
 
