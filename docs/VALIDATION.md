@@ -28,6 +28,29 @@ Scientific results and performance targets are not established by documentation 
 - LN-02.1 / LN-05.1: Eq. (38) of [Boileau et al. (2021), arXiv:2105.04283v2](https://arxiv.org/abs/2105.04283v2) is tested at four frequencies, against the low-frequency inverse-sixth-power limit, zero noise, linear power scaling and invalid frequencies. Relative agreement with the direct equation is within 1e-14.
 - This is the simplified model in the cited study, not a current full mission noise budget. No modern high-frequency acceleration or optical roll-up, measured link correlations or calibrated noise realizations.
 
+## Low-frequency precision (LN-05.1)
+
+`tests/test_low_frequency.py` evaluates the equations at 50 digits (mpmath) and compares
+the Python and Rust results at 61 frequencies from 10 nHz to 10 mHz, with unequal levels,
+equal levels and test-mass noise only. No defect was found.
+
+| Quantity | Largest error allowed |
+|---|---|
+| Test-mass and readout PSDs, auto spectra | 1.8e-15, relative |
+| Real cross spectrum | 1.8e-15 of the shared test-mass power |
+| Imaginary cross spectrum | 1.8e-15 of its two terms, which nearly cancel |
+| Variance of the difference of two opposite links | 1.8e-15 times (1 + test-mass power / result) |
+
+The last line is a limit of storing the CSD in double precision, not of a kernel.
+Test-mass noise nearly cancels in that difference. With the default levels, its measured
+relative error is 1e-14 at 0.1 mHz, 1e-10 at 1 microHz and 1e-6 at 10 nHz. With
+test-mass noise alone it is 1e-7 at 1 microHz and 1e-3 at 10 nHz. Combinations that cancel
+more strongly lose more digits: build them from the separate drivers, not from the CSD.
+
+Frequencies down to 1e-79 Hz stay accurate; at 1e-95 Hz and below both backends refuse
+the input. These are numerical checks. The noise model is not claimed to be
+physical at such frequencies.
+
 ## Controlled link correlation and realization checks
 
 - LN-03.1: independent optical and integrated acceleration link terms remain separately observable. With a shared mode the covariance is constructed as diagonal residual power plus a complex outer product; the auto PSDs are preserved. Tests compare signed delay phase, unequal link powers, positive semidefiniteness, rank-one and zero correlation limits, and coherence bounds. Relative tolerance for the direct phase and power comparison is 1e-14.

@@ -20,8 +20,8 @@ Complete these checkpoints within their parent tasks; keep the parent open until
 - [ ] **LN-03.2 - Model Pathfinder-to-LISA comparison inputs**: Separate measured input quantities from extrapolation assumptions; specify uncertainty metadata and prepare synthetic correlated cases without requiring measured data.
   - Open: the coherence functions carry no uncertainty metadata.
 - [x] **LN-04.1 - Validate stochastic noise realization normalization**: Compare ensemble PSD/CSD against specified spectra, document DC/Nyquist and complex Fourier conventions; test repeatable independent streams.
-- [ ] **LN-05.1 - Qualify low-frequency numerical stability**: Compare analytical and high-precision reference limits; test cancellation, nonfinite outputs and frequency-domain constraints.
-  - Open: the limit and nonfinite cases are tested, but there is no high-precision reference.
+- [x] **LN-05.1 - Qualify low-frequency numerical stability**: Compare analytical and high-precision reference limits; test cancellation, nonfinite outputs and frequency-domain constraints.
+  - Done: `tests/test_low_frequency.py` compares both backends with 50-digit references from 10 nHz to 10 mHz. See [validation](docs/VALIDATION.md#low-frequency-precision-ln-051).
 
 ## Current implementation evidence
 
