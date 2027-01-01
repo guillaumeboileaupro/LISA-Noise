@@ -14,6 +14,21 @@ python -m pip install -r requirements-test.txt ".[spectral]" ./native/python
 
 `requirements-test.txt` pins the compatible GW-Core commit. `./native/python` builds the Rust backend and needs a Rust toolchain. Rust is the default backend; `backend="python"` selects the reference explicitly. There is no silent fallback.
 
+To install without a Rust toolchain on the target machine, build the Linux x86_64 wheels once (glibc 2.28 or later, Python 3.10 to 3.13):
+
+```bash
+python -m pip install maturin==1.8.7 ziglang==0.13.0
+bash scripts/build_packages.sh dist-linux python3.12
+python3.12 -m venv env
+env/bin/pip install --no-deps dist-linux/gw_*.whl dist-linux/lisa_noise-*.whl dist-linux/lisa_noise_native-*-cp312-*.whl
+env/bin/pip install "numpy>=1.26,<3"
+env/bin/python -I scripts/check_installation.py
+```
+
+`--no-deps` is needed because the GW packages are pinned to git revisions: without it, pip would fetch them again. The output directory includes them, with SHA-256 sums.
+
+[examples/correlated_links.ipynb](../examples/correlated_links.ipynb) is a short example; CI runs its code.
+
 ## Reproducible evidence
 
 ```bash
@@ -64,6 +79,6 @@ The evidence level is **numerical fixture**. Arms are static, delays are periodi
 | Scope of this fixture (the split contract, LN-02.3, is separate) | Laser, clock, ranging and optical-bench noise are not in the link spectra |
 | LN-03.2, Pathfinder inputs | Shared fractions and delays are synthetic; do not present them as Pathfinder results |
 | LN-05, reference qualification | Comparison with the published noise-only archive is incomplete |
-| LN-06, packaging | Pin commits; no wheel is published |
+| No published release | Pin commits, or build the wheels above |
 
 Moving arms and time-delay interferometry belong to LISA-TDI.

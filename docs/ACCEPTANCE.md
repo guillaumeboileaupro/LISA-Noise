@@ -12,7 +12,7 @@ named as such; the pull requests and CI runs are in [TODO.md](../TODO.md).
 | LN-03 Correlated noise | Done | - |
 | LN-04 Reproducible realizations | Done | - |
 | LN-05 Reference spectra and ensembles | Done | - |
-| LN-06 Performance and packaging | Open | Wheels |
+| LN-06 Performance and packaging | Done | - |
 
 ## LN-01
 
@@ -66,8 +66,8 @@ not compared with LISA Instrument glitch files.
 | Requirement | Evidence |
 |---|---|
 | Time, memory and agreement | `scripts/benchmark_secondary.py` and `scripts/benchmark_correlated.py`, run in CI on small grids; long grids measured locally ([results](VALIDATION.md#correlated-primitives-in-rust-ln-035-ln-061-ln-062)) |
-| Python API, CLI, notebook example | [Notebook interface](NOTEBOOK_INTERFACE.md) and its command, run in CI; no notebook file |
-| Installation | **Missing.** Source install and a conda recipe; no wheel |
+| Python API, CLI, notebook example | [Notebook interface](NOTEBOOK_INTERFACE.md) and its command; `examples/correlated_links.ipynb`; both run in CI |
+| Installation | Linux wheels for Python 3.10 to 3.13, installed and checked in clean environments and on glibc 2.28 in CI. Not published; the conda recipe is not tested |
 
 Local run, 200,000 bins, one worker: NumPy 2.1 s, Rust 2.7 s, about 700 MiB each.
 Most of the time is spent in the GW-Core matrix checks, not in either kernel.
