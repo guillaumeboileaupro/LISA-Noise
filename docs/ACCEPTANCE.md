@@ -57,7 +57,7 @@ not compared with LISA Instrument glitch files.
 |---|---|
 | Units, spectral shape, limits | `test_fractional_frequency`, `test_spectral` |
 | Ensemble statistics and covariance | `noise_evidence`; static arms and orbital segments in LISA-TDI |
-| Independent simulator | **Partial.** LISA Instrument carriers through TDI (LISA-TDI); clock, ranging, sideband and jitter noise were off |
+| Independent simulator | LISA Instrument carriers and sidebands through TDI, with locked lasers, three clocks and measured ranges (LISA-TDI, `scripts/simulated_clock_pilot.py`): the A/E/T CSD agrees with the sideband model within 2.2 standard errors. Angular jitter and tilt-to-length coupling are not modelled |
 | Low-frequency precision | 50-digit references from 10 nHz to 10 mHz ([limits](VALIDATION.md#low-frequency-precision-ln-051)) |
 | Published archive | All samples of noise-4a, 0.1 to 150 mHz, agree with the model and the simulator's digital filters within 0.1 to 2 % sampling errors ([comparison](DATA_QUALIFICATION.md#comparison-with-the-noise-model)) |
 
@@ -76,12 +76,14 @@ Most of the time is spent in the GW-Core matrix checks, not in either kernel.
 
 ## Native production gate
 
-Open. TM/OMS spectra, link covariance, split carriers and sidebands are in Rust, with
+Done on Linux CPU. TM/OMS spectra, link covariance, split carriers and sidebands are in Rust, with
 mandatory native tests in CI.
 
 - Correlated noise in Rust: links, split carriers and sidebands, in bounded blocks.
-- Python only: `glitches.py` and `pathfinder.py`. `link_covariance.py` remains as a reference.
-- Distributed execution has not been qualified for this repository.
+- Python only: `glitches.py` and `pathfinder.py`, which are not part of the covariance computation. `link_covariance.py` remains as a reference.
+- Distributed: identical results on two Slurm nodes in containers of one computer, in CI
+  ([results](VALIDATION.md#distributed-csd)). Not tested on a real cluster.
+- GPU: not required by the workload, 14 s on four CPU workers for four years of data.
 
 ## Constants gate
 
