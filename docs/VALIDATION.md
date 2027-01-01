@@ -320,3 +320,21 @@ matrix checks on the whole grid and takes 2.3 s; use the blocks on long grids.
 Limits: static arms, real constant weights and delays, Gaussian second-order statistics
 only. Random draws are tested separately in GW-Core. The older `static_link_spectrum`
 call keeps its Python lists and is still no faster than NumPy.
+
+## Distributed CSD
+
+`examples/distributed/correlated_csd.py` splits the frequency grid between independent batch
+tasks. Parts are written atomically with a checksum, so a killed or damaged part is
+submitted again, and the merge refuses missing parts. `slurm.sh` submits the tasks and merge.
+
+`scripts/check_slurm.sh` runs it with Slurm 23.11.4: one controller and two compute nodes,
+each in its own container, sharing a volume. 400,003 frequencies in six tasks, three on
+each node, give the same bytes as a single task.
+
+Workload: four years of data are 12.6 million frequencies up to 0.1 Hz. One machine computes
+them in 14 s with four workers, so neither a cluster nor a GPU is required. As one of eight tasks,
+1.6 million frequencies take 5.0 s with four workers, including Python and writing 865 MiB, with a peak
+of 71 MiB (single local run).
+
+Limit: all containers ran on one computer. A cluster with separate machines, a network
+file system or different processor types has not been tested.

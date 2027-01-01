@@ -95,3 +95,5 @@ jobs:
             /v/bin/pip install -q --no-deps /dist/gw_*.whl /dist/lisa_noise-*.whl /dist/lisa_noise_native-*-cp312-*.whl
             /v/bin/pip install -q "numpy>=1.26,<3"
             /v/bin/python -I /repo/scripts/check_installation.py'
+      - name: Run the distributed example on two Slurm nodes in containers
+        run: bash scripts/check_slurm.sh "$RUNNER_TEMP/dist"
