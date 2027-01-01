@@ -38,6 +38,7 @@ python3 -m unittest discover -s tests -v
 - [Tasks](TODO.md)
 - [Validation](docs/VALIDATION.md)
 - [User workflows](docs/USER_EXPERIENCE.md)
+- [Notebook interface](docs/NOTEBOOK_INTERFACE.md)
 
 ## Licence
 

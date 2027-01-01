@@ -47,6 +47,8 @@ jobs:
           LISA_NOISE_REQUIRE_NATIVE: "1"
           OPENBLAS_NUM_THREADS: "1"
         run: .venv/bin/python -m unittest discover -s tests -v
+      - name: Run the documented notebook evidence command
+        run: .venv/bin/python -m lisa_noise.noise_evidence "$RUNNER_TEMP/evidence"
       - name: Bounded Linux resource measurements
         env:
           OPENBLAS_NUM_THREADS: "1"
