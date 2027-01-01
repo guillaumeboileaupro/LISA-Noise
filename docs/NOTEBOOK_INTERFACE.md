@@ -50,6 +50,7 @@ Spectral errors are relative to the auto spectra of the two channels. Repeated r
 | `fractional_frequency.FractionalFrequencyNoise` | TM acceleration ASD in m s^-2 Hz^-1/2, OMS displacement ASD in m Hz^-1/2 | TM and OMS PSDs; equal-arm link CSD |
 | `directed_secondary.DirectedSecondaryNoise` | Six level pairs, six directed light times in s, explicit band in Hz | Driver PSDs (frequency, 6); static link `SpectralMatrix` |
 | `directed_secondary.combine_secondary_measurements` | OMS, TM and already retarded reverse TM samples (sample, 6) | Link samples |
+| `correlated.covariance_blocks`, `correlated.correlated_spectrum` | Measurement graph, function giving the primitive PSDs, six light times in s, shared-mode weights and delays in s | Blocks of the complex CSD, or the whole `SpectralMatrix` |
 | `link_covariance.link_noise_covariances` | Six normalized levels; optional shared power fractions and delays | Separate optical and acceleration CSDs, total and band mask |
 
 Conventions: links are in sender-receiver order `12, 21, 13, 31, 23, 32`. The link measurement is eta_i = OMS_i + TM_i + D_i TM_reverse(i), with D_i = exp(-2 pi i f tau_i). Spectra are one-sided per Hz with S_ij = E[X_i X_j*] and X_k = sum x_n exp(-2 pi i k n / N). The band is always explicit; values outside it are zero, not extrapolated. Invalid input raises `ValueError`; a missing native extension raises `ImportError`.

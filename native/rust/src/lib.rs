@@ -2,6 +2,7 @@
 //! Static, directed secondary fractional-frequency noise, one-sided PSD.
 //! Hartwig et al. arXiv:2303.15929 Eqs. 2.18-2.22. No moving-arm model.
 pub mod carrier;
+pub mod correlated;
 pub mod sideband;
 use gw_constants::C_M_S;
 use std::{f64::consts::TAU, thread};

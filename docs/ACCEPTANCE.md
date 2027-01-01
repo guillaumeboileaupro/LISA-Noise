@@ -9,10 +9,10 @@ named as such; the pull requests and CI runs are in [TODO.md](../TODO.md).
 |---|---|---|
 | LN-01 Contracts | Done | - |
 | LN-02 Acceleration and optical metrology noise | Done | - |
-| LN-03 Correlated noise | Open | Correlated drivers in the native link kernel (LN-03.5) |
+| LN-03 Correlated noise | Done | - |
 | LN-04 Reproducible realizations | Done | - |
 | LN-05 Reference spectra and ensembles | Done | - |
-| LN-06 Performance and packaging | Open | Wheels, memory on long grids, chunked output |
+| LN-06 Performance and packaging | Open | Wheels |
 
 ## LN-01
 
@@ -39,7 +39,7 @@ not compared with LISA Instrument glitch files.
 | Requirement | Evidence |
 |---|---|
 | Hermitian symmetry, positive semidefiniteness, coherence bounds | `test_link_covariance`, including the rank-one limit |
-| Correlation scenarios | Shared drivers on links; correlated factors through the split equations; 57 correlated primitives through TDI (LISA-TDI) |
+| Correlation scenarios | Shared drivers on links and on the split graphs, in Rust (`test_correlated`); correlated factors through the split equations; 57 correlated primitives through TDI (LISA-TDI) |
 | Clocks and ranging | LISA-TDI, against nested equations |
 | Pathfinder inputs | Coherence with sampling errors and Eq. 8 of arXiv:2204.03867, on synthetic data; assumptions listed in the output (`test_pathfinder`). No measured data here |
 
@@ -65,21 +65,22 @@ not compared with LISA Instrument glitch files.
 
 | Requirement | Evidence |
 |---|---|
-| Time, memory and agreement | `scripts/benchmark_secondary.py`, run in CI on small grids |
+| Time, memory and agreement | `scripts/benchmark_secondary.py` and `scripts/benchmark_correlated.py`, run in CI on small grids; long grids measured locally ([results](VALIDATION.md#correlated-primitives-in-rust-ln-035-ln-061-ln-062)) |
 | Python API, CLI, notebook example | [Notebook interface](NOTEBOOK_INTERFACE.md) and its command, run in CI; no notebook file |
 | Installation | **Missing.** Source install and a conda recipe; no wheel |
 
 Local run, 200,000 bins, one worker: NumPy 2.1 s, Rust 2.7 s, about 700 MiB each.
 Most of the time is spent in the GW-Core matrix checks, not in either kernel.
-**The Rust kernel gives no speedup here** (LN-06.2).
+**The Rust kernel gives no speedup in this call.** The block interface of
+`lisa_noise.correlated` is 3 to 5 times faster than NumPy on one worker.
 
 ## Native production gate
 
 Open. TM/OMS spectra, link covariance, split carriers and sidebands are in Rust, with
 mandatory native tests in CI.
 
-- Python only: correlated links (`link_covariance.py`), `glitches.py`, `pathfinder.py`.
-- Bounded, chunked output is missing.
+- Correlated noise in Rust: links, split carriers and sidebands, in bounded blocks.
+- Python only: `glitches.py` and `pathfinder.py`. `link_covariance.py` remains as a reference.
 - Distributed execution has not been qualified for this repository.
 
 ## Constants gate

@@ -4,7 +4,7 @@ Status of each requirement: [acceptance review](docs/ACCEPTANCE.md).
 
 - [x] **LN-01 - Specify instrumental noise contracts**: Define measurement labels, units, sampling axes, power spectral density conventions and parameter domains.
 - [x] **LN-02 - Model acceleration and optical metrology noise**: Implement documented reference expressions with explicit instrument configurations and physically admissible parameter ranges.
-- [ ] **LN-03 - Represent correlated noise**: Specify cross-spectral matrices, Hermitian symmetry, positive semidefiniteness and correlation scenarios; validate numerical conditioning.
+- [x] **LN-03 - Represent correlated noise**: Specify cross-spectral matrices, Hermitian symmetry, positive semidefiniteness and correlation scenarios; validate numerical conditioning.
 - [x] **LN-04 - Generate reproducible noise realizations**: Establish seed-controlled time-series and frequency-domain generation with documented normalization and sampling.
 - [x] **LN-05 - Qualify reference spectra and noise ensembles**: Compare limiting behavior, units, spectral shape, ensemble statistics and covariance against identified scientific references.
 - [ ] **LN-06 - Optimize and package noise workflows**: Benchmark wall time, memory and numerical agreement on representative workloads; provide independent Python API, CLI and notebook examples.
@@ -75,9 +75,11 @@ The bounded [native CI 52478312982](https://github.com/guillaumeboileaupro/LISA-
 
 - [x] Qualify the standalone Rust TM/OMS and compact complex link covariance kernel, PyO3 wrapper and independent Python/12-driver numerical oracle on Linux. Check unequal nonreciprocal delays, zero-amplitude components, positive inclusive bands, near-cancellation and 1/4-worker determinism. Record completed CI and end-to-end resource measurements before closing this bounded checkpoint.
 - [x] **LN-04.3**: Update LISA-TDI consumers to a pinned qualified native LISA-Noise revision. Validate the same static and moving-arm noise experiments against their previous reference results, retaining separate geometry and noise contracts.
-- [ ] **LN-03.5 / LN-06.1**: Generalize the native covariance operator to explicitly modeled correlated primitive drivers, test-mass/bench measurement topology, bounded chunked output and realistic long-grid memory profiles. Qualify stochastic generation separately in GW-Core/GW-Rust. Do not equate this static reduced link model with a full instrument or accelerator qualification.
+- [x] **LN-03.5 / LN-06.1**: Generalize the native covariance operator to explicitly modeled correlated primitive drivers, test-mass/bench measurement topology, bounded chunked output and realistic long-grid memory profiles. Qualify stochastic generation separately in GW-Core/GW-Rust. Do not equate this static reduced link model with a full instrument or accelerator qualification.
+  - Done: `native/rust/src/correlated.rs` and `lisa_noise.correlated`, for reduced links, split carriers and sidebands, static arms (`tests/test_correlated.py`). Random draws are tested separately in GW-Core.
 
-- [ ] **LN-06.2**: Profile compact PyO3 data transfer, dense reconstruction and GW-Core covariance admissibility separately; benchmark a typed/buffer-backed or chunked native adapter before claiming CPU scaling or speedup.
-  - Local run of 2027-01-01, 200,000 bins, one worker: native call with list transfer 0.19 s, lists to array 0.19 s, GW-Core `SpectralMatrix` checks 2.2 s. The checks dominate, so a typed buffer alone will not give a speedup. A bounded or chunked adapter is still missing.
+- [x] **LN-06.2**: Profile compact PyO3 data transfer, dense reconstruction and GW-Core covariance admissibility separately; benchmark a typed/buffer-backed or chunked native adapter before claiming CPU scaling or speedup.
+  - Local run of 2027-01-01, 200,000 bins, one worker: native call with list transfer 0.19 s, lists to array 0.19 s, GW-Core `SpectralMatrix` checks 2.2 s. The checks dominate.
+  - Done: the blocks of `lisa_noise.correlated` use byte buffers and skip these checks; 3 to 5 times faster than NumPy on one worker, 23 MiB added at any length. [Profile](docs/VALIDATION.md#correlated-primitives-in-rust-ln-035-ln-061-ln-062).
 
 The pinned native LISA-TDI consumer passed [static and CReMA integration run 52479094671](https://github.com/guillaumeboileaupro/LISA-TDI/actions/runs/52479094671) and [normal CI 52479094650](https://github.com/guillaumeboileaupro/LISA-TDI/actions/runs/52479094650). Maximum same-seed AET RMS discrepancy 5.004e-16; empirical CSD auto-scaled L2 difference 3.017e-16. Full instrument qualification remains open.
