@@ -4,7 +4,10 @@
 This is a scalar acceleration-power modification, not a measured LISA
 inter-link cross spectrum. Inputs must share a calibrated frequency grid.
 """
+from dataclasses import dataclass
+
 import numpy as np
+
 from .spectral import NormalizedNoiseLevels
 
 
@@ -83,3 +86,122 @@ def magnetic_field_norms(components):
             or np.iscomplexobj(b) or not np.isfinite(b).all()):
         raise ValueError("expected four calibrated magnetic xyz triplets")
     return np.hypot(np.hypot(b[:,:,0],b[:,:,1]),b[:,:,2])
+
+
+FAMILIES = ("magnetic", "thermal", "micro-thruster")
+ORIGINS = ("measured", "synthetic")
+ASSUMPTIONS = (
+    "Pathfinder coherence applies unchanged to every LISA test mass",
+    "the three families have equal weights (Eq. 8)",
+    "only acceleration power changes; no cross-link phase or coherence is inferred",
+)
+
+
+def msc_standard_error(msc, segments):
+    """Approximate sampling error of an MSC from independent segments.
+
+    sqrt(2 C (1-C)^2/K + 1/K^2): the large-K variance, plus the scatter 1/K
+    that remains at zero coherence. C is the estimate less 1/K, its bias at
+    zero coherence, and at least 0.
+    """
+    c = np.asarray(msc, dtype=float)
+    if type(segments) is not int or segments < 2:
+        raise ValueError("coherence requires multiple segments")
+    if not np.isfinite(c).all() or np.any((c < 0) | (c > 1)):
+        raise ValueError("expected coherences between 0 and 1")
+    c = np.maximum(c-1/segments, 0)
+    return np.sqrt(2*c*(1-c)**2/segments + 1/segments**2)
+
+
+@dataclass(frozen=True, eq=False)
+class FamilyCoherence:
+    """Input of the extrapolation: one mean MSC per family and its uncertainty.
+
+    Columns follow FAMILIES. origin separates measured from synthetic input;
+    source identifies the data (archive products and epoch, or generator and
+    seed). Estimates are not corrected for their bias, close to 1/segments
+    at zero coherence. No LISA quantity is stored here.
+    """
+    frequency_hz: np.ndarray
+    msc: np.ndarray
+    standard_error: np.ndarray
+    segments: int
+    origin: str
+    source: str
+
+    def __post_init__(self):
+        f, c, e = (np.array(x, dtype=float) for x in
+                   (self.frequency_hz, self.msc, self.standard_error))
+        if (f.ndim != 1 or f.size == 0 or not np.isfinite(f).all() or f[0] <= 0
+                or np.any(np.diff(f) <= 0)):
+            raise ValueError("expected positive increasing frequencies")
+        shape = (f.size, len(FAMILIES))
+        if (c.shape != shape or e.shape != shape or not np.isfinite(c).all()
+                or not np.isfinite(e).all() or np.any((c < 0) | (c > 1)) or np.any(e < 0)):
+            raise ValueError("expected one valid MSC and standard error per family")
+        if type(self.segments) is not int or self.segments < 2:
+            raise ValueError("coherence requires multiple segments")
+        if self.origin not in ORIGINS:
+            raise ValueError("origin must be measured or synthetic")
+        if not isinstance(self.source, str) or not self.source.strip():
+            raise ValueError("the data source must be identified")
+        for name, value in (("frequency_hz", f), ("msc", c), ("standard_error", e)):
+            value.setflags(write=False)
+            object.__setattr__(self, name, value)
+
+
+def family_coherence(acceleration, families, *, sample_rate_hz, segment_samples,
+                     origin, source):
+    """Average witness MSCs within each family, with sampling errors.
+
+    families maps each name of FAMILIES to samples (time, witness) aligned with
+    acceleration. Segments do not overlap, so that they can be counted as
+    independent. Witnesses of one family may be fully correlated: errors are
+    averaged, not reduced by the number of witnesses.
+    """
+    if set(families) != set(FAMILIES):
+        raise ValueError("magnetic, thermal and micro-thruster witnesses required")
+    msc, error = [], []
+    for name in FAMILIES:
+        f, c, segments = witness_msc(acceleration, families[name], sample_rate_hz=sample_rate_hz,
+                                     segment_samples=segment_samples)
+        msc.append(c.mean(axis=1))
+        error.append(msc_standard_error(c, segments).mean(axis=1))
+    return FamilyCoherence(f, np.column_stack(msc), np.column_stack(error), segments,
+                           origin, source)
+
+
+@dataclass(frozen=True, eq=False)
+class LinkExtrapolation:
+    """Extrapolated link PSDs (Hz^-1); the error covers input sampling only."""
+    frequency_hz: np.ndarray
+    optical_psd: np.ndarray
+    acceleration_psd: np.ndarray
+    acceleration_standard_error: np.ndarray
+    metadata: dict
+
+
+def extrapolate_link_psds(coherence, levels=NormalizedNoiseLevels()):
+    """Apply Eq. 8 and keep the input apart from the assumptions behind it.
+
+    Errors of the three families are added linearly, since they share the same
+    acceleration record. The error of the extrapolation itself is unknown and
+    stated as such in the metadata, never set to zero.
+    """
+    if not isinstance(coherence, FamilyCoherence):
+        raise ValueError("expected a FamilyCoherence input")
+    optical, acceleration = correlated_link_psds(coherence.frequency_hz, coherence.msc, levels)
+    baseline = np.array([levels.link_psds(float(v))[1] for v in coherence.frequency_hz])
+    metadata = {
+        "schema": "lisa-noise/pathfinder-extrapolation/1",
+        "input": {"origin": coherence.origin, "source": coherence.source,
+                  "families": list(FAMILIES), "segments": coherence.segments,
+                  "zero_coherence_bias": 1/coherence.segments,
+                  "band_hz": [float(coherence.frequency_hz[0]), float(coherence.frequency_hz[-1])]},
+        "assumptions": list(ASSUMPTIONS),
+        "levels": {"position_psd": levels.position_psd, "acceleration_psd": levels.acceleration_psd},
+        "uncertainty": {"input_sampling": "one standard error, families added linearly",
+                        "bias": "not corrected", "extrapolation": "not quantified"},
+    }
+    return LinkExtrapolation(coherence.frequency_hz, optical, acceleration,
+                             baseline*coherence.standard_error.mean(axis=1), metadata)

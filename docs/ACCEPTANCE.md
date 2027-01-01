@@ -9,7 +9,7 @@ named as such; the pull requests and CI runs are in [TODO.md](../TODO.md).
 |---|---|---|
 | LN-01 Contracts | Done | - |
 | LN-02 Acceleration and optical metrology noise | Done | - |
-| LN-03 Correlated noise | Open | Uncertainty metadata for Pathfinder inputs (LN-03.2); correlated drivers in the native link kernel (LN-03.5) |
+| LN-03 Correlated noise | Open | Correlated drivers in the native link kernel (LN-03.5) |
 | LN-04 Reproducible realizations | Done | - |
 | LN-05 Reference spectra and ensembles | Done | - |
 | LN-06 Performance and packaging | Open | Wheels, memory on long grids, chunked output |
@@ -41,7 +41,7 @@ not compared with LISA Instrument glitch files.
 | Hermitian symmetry, positive semidefiniteness, coherence bounds | `test_link_covariance`, including the rank-one limit |
 | Correlation scenarios | Shared drivers on links; correlated factors through the split equations; 57 correlated primitives through TDI (LISA-TDI) |
 | Clocks and ranging | LISA-TDI, against nested equations |
-| Pathfinder inputs | **Partial.** Coherence and Eq. 8 of arXiv:2204.03867 on synthetic data; no uncertainty metadata, no measured data here |
+| Pathfinder inputs | Coherence with sampling errors and Eq. 8 of arXiv:2204.03867, on synthetic data; assumptions listed in the output (`test_pathfinder`). No measured data here |
 
 ## LN-04
 
@@ -84,7 +84,7 @@ mandatory native tests in CI.
 
 ## Constants gate
 
-Open. Production code uses GW-Constants; the literals in `noise_evidence.py` and in the
-tests are independent on purpose. No test searches the sources for copied constants.
+Done. `test_constants` finds no copied catalog value in the production code, except the
+independent speed of light of `noise_evidence.py`, and checks the native kernel.
 
 GW-Core is pinned to `d489b04`, the revision used by LISA-TDI.
